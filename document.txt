@@ -1,0 +1,10 @@
+Problems
+1) The timer. Because the test ends with 1 minute on the clock with the warning page, students get confused, thinking they still have 1 minute to answer the question. Can you program the timer some way to display the timer to be one minute less?
+For example, if the test is set as 41 minutes, the clock only display 40 minutes?
+2) Reading task - Extracts on left disapear when students review their answers. Only happens on some students laptops. This is unreliable testing, big problem.
+3) Spelling mistake - Writting, should be Writing
+4) Dashboard, please add a column for score so students can see their results.
+5) Multiple choice answers: cannot use ' symbol, ( symbol or " symbol. If there is symbols, the question doesn't make correct anymore.
+6) List &lt;li and bullet points <ul>
+
+<script src="https://kit.fontawesome.com/ede0ec7ac9.js" crossorigin="anonymous"></script>

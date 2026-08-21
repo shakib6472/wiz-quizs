@@ -55,6 +55,10 @@ subpackage: admin/result-sheet.php
         margin-bottom: 10px;
     }
 
+    .get_result {
+        display: inline-block;
+    }
+
     .get_result button {
         background: #0073aa;
         color: #fff;
@@ -62,6 +66,10 @@ subpackage: admin/result-sheet.php
         border: none;
         border-radius: 5px;
         cursor: pointer;
+    }
+
+    .get_csv {
+        display: inline-block;
     }
 
     .get_csv button {
@@ -194,6 +202,7 @@ subpackage: admin/result-sheet.php
                             }
                             ?>
                             <td>Category</td>
+                            <td>Question Category</td>
                             <td>Total Correct</td>
                         </tr>
 
@@ -205,6 +214,16 @@ subpackage: admin/result-sheet.php
 
                             if (!$question_category) {
                                 $question_category = 'Normal';
+                            }
+
+                            // The "Question Category" taxonomy the client added to classify
+                            // questions for reporting. A question can sit in more than one,
+                            // so join them. Empty when the question has not been tagged yet.
+                            $question_taxonomy_names = '';
+                            $question_taxonomy_terms = get_the_terms($post_id, 'question-category');
+
+                            if ($question_taxonomy_terms && !is_wp_error($question_taxonomy_terms)) {
+                                $question_taxonomy_names = implode(', ', wp_list_pluck($question_taxonomy_terms, 'name'));
                             }
 
                             echo '<tr>';
@@ -244,6 +263,7 @@ subpackage: admin/result-sheet.php
                             }
 
                             echo '<td>' . $question_category . '</td>';
+                            echo '<td>' . esc_html($question_taxonomy_names) . '</td>';
                             echo '<td>' . $total_correct . '</td>';
                             echo '</tr>';
                         }
@@ -259,6 +279,7 @@ subpackage: admin/result-sheet.php
                         }
 
                         echo '<td></td>'; // Category column blank
+                        echo '<td></td>'; // Question Category column blank
                         echo '<td>' . $grand_total . '</td>';
                         echo '</tr>';
                         ?>
@@ -460,7 +481,7 @@ margin-right: 17px;
             });
         });
 
-        $('.get_result').click(function () {
+        $('.get_result button').click(function () {
             var post_type = $('#post_type').val();
             var test_name = $('#test-name').val();
             var test_id = $('#test-name option:selected').attr('data-id');
@@ -479,7 +500,7 @@ margin-right: 17px;
             }
         });
 
-        $('.get_csv').click(function () {
+        $('.get_csv button').click(function () {
             // export the table to csv
             var csv = [];
             var rows = document.querySelectorAll("table tr");

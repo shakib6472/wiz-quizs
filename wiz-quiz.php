@@ -24,20 +24,31 @@ define('WIZ_QUIZ_PLUGIN_URL', plugin_dir_url(__FILE__));
 
 require_once WIZ_QUIZ_PLUGIN_DIR . 'ele/elementor-setup.php';
 require_once WIZ_QUIZ_PLUGIN_DIR . 'setups.php';
+require_once WIZ_QUIZ_PLUGIN_DIR . 'exam-lock.php';
+require_once WIZ_QUIZ_PLUGIN_DIR . 'scoring.php';
 require_once WIZ_QUIZ_PLUGIN_DIR . 'ajax.php';
 require_once WIZ_QUIZ_PLUGIN_DIR . 'admin.php';
+require_once WIZ_QUIZ_PLUGIN_DIR . 'admin/term-columns.php';
 require_once WIZ_QUIZ_PLUGIN_DIR . 'gap.php';
 
 /* Enqueue Assets */
 function wiz_enqueue_assets()
 {
     // Enqueue CSS
-    wp_enqueue_style('wiz-quiz-toast-style', plugin_dir_url(__FILE__) . 'assets/css/toast.css', array(), '1.0.0', 'all');
-    wp_enqueue_style('wiz-quiz-style', plugin_dir_url(__FILE__) . 'assets/css/style.css', array(), '1.0.0', 'all');
+    // Version from filemtime (same as the admin side) so an updated file is never
+    // served from an old browser or page cache.
+    wp_enqueue_style('wiz-quiz-toast-style', plugin_dir_url(__FILE__) . 'assets/css/toast.css', array(), filemtime(plugin_dir_path(__FILE__) . 'assets/css/toast.css'), 'all');
+    wp_enqueue_style('wiz-quiz-style', plugin_dir_url(__FILE__) . 'assets/css/style.css', array(), filemtime(plugin_dir_path(__FILE__) . 'assets/css/style.css'), 'all');
     wp_enqueue_style('wiz-quiz-font-awesome-style', 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css', array(), '6.0.0', 'all');
 
+    /* The stylesheet asks for Bebas Neue in several places - the dashboard headings,
+       the table headers, the View Result buttons - but it is not one of the fonts
+       chosen on the settings screen, so nothing ever loaded it and every one of
+       those rules quietly fell back to Georgia. Load it here. */
+    wp_enqueue_style('wiz-quiz-display-font', 'https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap', array(), null, 'all');
+
     wp_enqueue_script('jquery');
-    wp_enqueue_script('wiz-quiz-script', plugin_dir_url(__FILE__) . 'assets/js/scripts.js', array('jquery'), '1.0.0', true); // Load after jQuery
+    wp_enqueue_script('wiz-quiz-script', plugin_dir_url(__FILE__) . 'assets/js/scripts.js', array('jquery'), filemtime(plugin_dir_path(__FILE__) . 'assets/js/scripts.js'), true); // Load after jQuery
     wp_enqueue_script('wiz-quiz-toast-script', 'https://cdn.jsdelivr.net/npm/jquery-toast-plugin@1.3.2/dist/jquery.toast.min.js', array('jquery'), '1.0.0', true); // Load after jQuery
     wp_enqueue_script('wiz-quiz-jq-ui-script', 'https://code.jquery.com/ui/1.13.2/jquery-ui.min.js', array('jquery'), '1.0.0', true); // Load after jQuery
     wp_enqueue_script('wiz-quiz-math-script', 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js', array('jquery'), '1.0.0', true); // Load after jQuery
@@ -51,7 +62,7 @@ function wiz_enqueue_assets()
 }
 add_action('wp_enqueue_scripts', 'wiz_enqueue_assets');
 
-//enquew admin scripts   
+//enquew admin scripts  
 function wiz_admin_enqueue_scripts()
 {
     // Enqueue admin styles

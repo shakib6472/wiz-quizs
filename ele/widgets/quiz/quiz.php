@@ -121,6 +121,21 @@ if ($now < $publish_time) {
     // merger the two arrays
     $all_results = array_merge($quiz_results, $writting_result); 
 
+    /* Review mode. Adding &slide= to the test URL renders the answer review, which
+       marks the correct option and shows the explanation. That has to stay shut
+       while the student's own test is still running. */
+    $wiz_slide = isset($_GET['slide']) ? $_GET['slide'] : false;
+
+    if ($wiz_slide && wiz_quiz_get_active_attempt()) {
+        get_header();
+        wiz_quiz_exam_lock_notice(
+            'You are in an exam',
+            'Finish the exam first. You can review your answers once you have submitted.'
+        );
+        get_footer();
+        return;
+    }
+
     if (count($all_results) >= $max_attempt) {
         get_header();
     ?>
@@ -225,6 +240,17 @@ if ($now < $publish_time) {
             }
         }
     }
+    /* The student is now sitting this test, so close off the pages that would show
+       them their score. Timed from the attempt row's own start, not from now, so
+       reloading the page cannot keep extending the exam. */
+    if (!$wiz_slide) {
+        $wiz_started = ($existing_result && !empty($existing_result->time))
+            ? (int) $existing_result->time
+            : $current_time;
+
+        wiz_quiz_mark_attempt_active($user_id, $quiz_id, $term->term_id, $wiz_started);
+    }
+
     // Arguments to retrieve all posts associated with the current taxonomy term
     $args = array(
         'post_type'      => array('mathematical-reasoni', 'reading', 'thinking-skill', 'writing'), // Include the post types

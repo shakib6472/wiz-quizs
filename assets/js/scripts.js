@@ -348,12 +348,26 @@ jQuery(document).ready(function ($) {
 
     $('.extract-heads .heads').click(function (e) {
         e.preventDefault();
-        extract = $(this).data('extract');
-        $('.extract-heads .heads').removeClass('active');
+        var extract = $(this).data('extract');
+        // Scope to the extract box that was clicked. Doing this globally used to
+        // strip .active from every slide's passage while only restoring it on the
+        // slides that happen to have a matching data-extract, so any slide without
+        // that extract was left with a blank passage area.
+        var $extracts = $(this).closest('.extracts');
+
+        $extracts.find('.extract-heads .heads').removeClass('active');
         $(this).addClass('active');
-        $('.extracts .bodys').removeClass('active');
-        $('.extracts .bodys').removeClass('active');
-        $('.extracts .bodys[data-extract=' + extract + ']').addClass('active');
+
+        var $bodys = $extracts.find('.bodys');
+        $bodys.removeClass('active');
+
+        var $target = $bodys.filter('[data-extract="' + extract + '"]');
+        if (!$target.length) {
+            // Nothing matches (bad or missing meta) - fall back to the first
+            // passage rather than showing the student an empty panel.
+            $target = $bodys.first();
+        }
+        $target.addClass('active');
     });
 
     $('.close-icon').click(function (e) {
@@ -576,21 +590,63 @@ jQuery(document).ready(function ($) {
         $('.wiz_container .header .zoom .zoom-options').toggle();
     });
 
-    $('.wiz_container .header .zoom .option').click(function (e) {
-        e.preventDefault();
-        var percent = $(this).data('per');
-        var active_per = $('.wiz_container .header .zoom .option.active').data('per');
-        var scale = percent / 100;
-        $('.wiz_container main *').each(function () {
-            var currentFontSize = parseFloat($(this).css('font-size'));
-            var originalFontSize = (currentFontSize * 100) / active_per;
-            var newFontSize = originalFontSize * scale;
-            $(this).css('font-size', newFontSize + 'px');
+ 
+
+
+    // Remember every element's original font size ONCE, at page load, while nothing
+    // has been scaled yet.
+    // This has to happen up front rather than lazily inside the zoom handler:
+    // .each() walks parents before children, so if the base were captured during a
+    // zoom, an element that has no font-size of its own - <strong>, <span>, <em> -
+    // would be measured AFTER its parent had already been enlarged, and that inflated
+    // value would be stored as its "original" permanently. That is what left bold and
+    // highlighted text at double size once the first zoom had been used.
+    // The base lives in an attribute rather than jQuery .data() so that elements
+    // cloned at runtime (the drag and drop options) carry their base with them.
+    function wiz_capture_zoom_base_sizes() {
+        $('.wiz_container main, .wiz_container main *').each(function () {
+            var $el = $(this);
+
+            if (typeof $el.attr('data-wiz-base-font') !== 'undefined') {
+                return;
+            }
+
+            var size = parseFloat($el.css('font-size'));
+
+            if (!isNaN(size) && size) {
+                $el.attr('data-wiz-base-font', size);
+            }
         });
-        $('.wiz_container .header .zoom .option').removeClass('active');
-        $(this).addClass('active');
-        $('.wiz_container .header .zoom .zoom-options').hide();
+    }
+
+    wiz_capture_zoom_base_sizes();
+
+ $('.wiz_container .header .zoom .option').click(function (e) {
+    e.preventDefault();
+
+    var percent = $(this).data('per');
+    var scale = percent / 100;
+
+    $('.wiz_container main, .wiz_container main *').each(function () {
+        var $el = $(this);
+        var base = parseFloat($el.attr('data-wiz-base-font'));
+
+        // No stored original means the element was created after load. Leaving it
+        // alone is the correct thing to do: having no font-size of its own, it
+        // simply inherits from its parent, which has already been scaled.
+        if (isNaN(base)) {
+            return;
+        }
+
+        $el.css('font-size', (base * scale) + 'px');
     });
+
+    $('.wiz_container .header .zoom .option').removeClass('active');
+    $(this).addClass('active');
+    $('.wiz_container .header .zoom .zoom-options').hide();
+});
+
+
 
     // Drag & Drop
     $(".drag_option").draggable({
@@ -671,7 +727,17 @@ jQuery(document).ready(function ($) {
     });
     $('.view_results_on_page').click(function (e) {
         e.preventDefault();
-        window.location = ajax_object.result_url + '?quiz_id=' + wizQuizData.quiz_id + '&term=' + wizQuizData.term_id;
+
+        // Follow the link's own href. It carries the finish token that tells the
+        // results page this is a genuine submission and not the student opening
+        // their results in another tab while the test is still running. Rebuilding
+        // the URL here by hand would drop that token and leave them locked out of
+        // their own results.
+        var href = $(this).find('a').attr('href');
+
+        window.location = href
+            ? href
+            : ajax_object.result_url + '?quiz_id=' + wizQuizData.quiz_id + '&term=' + wizQuizData.term_id;
     });
 
     $('.close_modal').click(function (e) {

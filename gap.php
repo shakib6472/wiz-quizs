@@ -136,12 +136,7 @@ function wiz_quiz_shortcode_gap($atts)
         }
         $term = get_term($term_id);
         $tax = $term->taxonomy;
-        $existing_result = $wpdb->get_row($wpdb->prepare(
-            "SELECT * FROM {$wpdb->prefix}wiz_results WHERE quiz_id = %d",
-            $quiz_id
-        ));
-        $results = json_decode($existing_result->result, true);
-        error_log(print_r($results, true));
+        $results = wiz_quiz_get_own_attempt_results($quiz_id, $tax);
 
         foreach ($results as $key => $value) {
             if ($value['question_id'] == $post_id) {

@@ -102,7 +102,7 @@ if (!$action) {
               <td><?php echo number_format($percentage, 1); ?>%</td>
               <td>
                 <div class="btn-holders">
-                  <div class="btn action-btn view_result" data-quiz_id="<?php echo $row->quiz_id ?>">Action</div>
+                  <a href="<?php echo esc_url(add_query_arg('quiz_id', $row->quiz_id)); ?>" class="btn action-btn view_result" data-quiz_id="<?php echo $row->quiz_id ?>">Action</a>
                   <div class="btn delete-btn del_result" data-quiz_id="<?php echo $row->quiz_id ?>">Delete</div>
                 </div>
               </td>

@@ -1875,6 +1875,429 @@ body .ql-editor {
   margin: 10px;
   /* text-transform: capitalize; */
 }
+
+/* ==========================================================================
+   Student dashboard - results grouped into one section per subject
+   ========================================================================== */
+.wiz-dash {
+  --wiz-navy: #002664;
+  --wiz-ink: #0d2240;
+  --wiz-red: #c8102e;
+  --wiz-line: #d8dee9;
+  --wiz-muted: #6b7382;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 20px 72px;
+  background: #ffffff;
+}
+.wiz-dash__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.wiz-dash__header {
+  padding: 8px 0 32px;
+}
+.wiz-dash__title {
+  margin: 0;
+  font-family: "Bebas Neue", "Lora", "Georgia", serif;
+  font-size: 52px;
+  line-height: 1.05;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--wiz-navy);
+}
+.wiz-dash__name {
+  margin: 6px 0 0;
+  font-size: 19px;
+  color: var(--wiz-muted);
+}
+
+.wiz-dash__empty {
+  padding: 56px 32px;
+  text-align: center;
+  border: 2px dashed #00266433;
+  border-radius: 10px;
+}
+.wiz-dash__empty h2 {
+  margin: 0 0 8px;
+  color: var(--wiz-navy);
+}
+.wiz-dash__empty p {
+  margin: 0;
+  color: var(--wiz-muted);
+}
+
+/* --- one subject ------------------------------------------------------- */
+.wiz-dash__subject {
+  margin-bottom: 52px;
+}
+.wiz-dash__subject-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: baseline;
+  padding-bottom: 12px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--wiz-line);
+}
+.wiz-dash__subject-name {
+  margin: 0;
+  font-family: "Bebas Neue", "Lora", "Georgia", serif;
+  font-size: 36px;
+  line-height: 1.1;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--wiz-red);
+}
+.wiz-dash__subject-meta {
+  margin: 0;
+  font-size: 15px;
+  color: var(--wiz-muted);
+}
+.wiz-dash__subject-meta strong {
+  color: var(--wiz-ink);
+  font-weight: 700;
+}
+.wiz-dash__dot {
+  padding: 0 4px;
+  color: #aab1bd;
+}
+
+/* --- the table --------------------------------------------------------- */
+/* Rounded card around the table - the radius clips the navy header's top corners
+   and the last row's bottom corners, so the whole block reads as one panel. */
+.wiz-dash__scroll {
+  max-width: 100%;
+  border: 1px solid var(--wiz-line);
+  border-radius: 12px;
+  overflow: hidden;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.wiz-dash__table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+}
+.wiz-dash__table th {
+  padding: 14px 12px;
+  font-family: "Bebas Neue", "Lora", "Georgia", serif;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #ffffff;
+  background: var(--wiz-ink);
+  border-right: 1px solid #ffffff1f;
+}
+.wiz-dash__table th:last-child {
+  border-right: 0;
+}
+.wiz-dash__table td {
+  padding: 14px 12px;
+  border-right: 1px solid #e9edf3;
+  border-bottom: 1px solid #e9edf3;
+  vertical-align: middle;
+  color: #1e2536;
+  font-size: 15px;
+}
+.wiz-dash__table td:last-child {
+  border-right: 0;
+}
+.wiz-dash__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.wiz-dash__table tbody tr:nth-child(even) {
+  background: #f7f8fb;
+}
+.wiz-dash__table tbody tr:hover {
+  background: #0026640d;
+}
+
+.wiz-dash__id {
+  font-size: 14px;
+  color: #8a91a0;
+  font-variant-numeric: tabular-nums;
+}
+.wiz-dash__date {
+  min-width: 9.5em;
+}
+.wiz-dash__practice {
+  text-align: left;
+  min-width: 10em;
+}
+
+/* quiz type reads as a quiet label rather than another column of prose */
+.wiz-dash__type {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #e8ecf4;
+  color: #2b3855;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+/* score: the number leads, the bar gives it shape at a glance */
+.wiz-dash__score {
+  display: block;
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--wiz-ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.wiz-dash__pc {
+  font-size: 14px;
+  font-weight: 700;
+}
+.wiz-dash__score--high {
+  color: #17632a;
+}
+.wiz-dash__score--mid {
+  color: #8a5a06;
+}
+.wiz-dash__score--low {
+  color: #96201f;
+}
+.wiz-dash__bar {
+  display: block;
+  width: 72%;
+  height: 4px;
+  margin: 7px auto 0;
+  border-radius: 999px;
+  background: #dfe4ec;
+  overflow: hidden;
+}
+.wiz-dash__bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--wiz-navy);
+}
+.wiz-dash__score--high + .wiz-dash__bar .wiz-dash__bar-fill {
+  background: #1f7a35;
+}
+.wiz-dash__score--mid + .wiz-dash__bar .wiz-dash__bar-fill {
+  background: #c07f0a;
+}
+.wiz-dash__score--low + .wiz-dash__bar .wiz-dash__bar-fill {
+  background: #b32d2c;
+}
+
+.wiz-dash__btn {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border-radius: 4px;
+  background: var(--wiz-navy);
+  color: #ffffff;
+  font-family: "Bebas Neue", "Lora", "Georgia", serif;
+  font-size: 16px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  text-decoration: none;
+  line-height: 1.15;
+  transition: background 0.2s;
+}
+.wiz-dash__btn:hover {
+  background: #013a91;
+  color: #ffffff;
+  text-decoration: none;
+}
+.wiz-dash__btn:focus-visible {
+  outline: 3px solid #f0a500;
+  outline-offset: 2px;
+}
+.wiz-dash__chev {
+  flex: 0 0 auto;
+}
+
+/* Cards take over well before the table would need sideways scrolling, so the
+   Score and View Result columns - the two a student actually came for - are never
+   the ones pushed off screen. */
+@media (max-width: 1000px) {
+  .wiz-dash__title {
+    font-size: 38px;
+  }
+  .wiz-dash__subject-name {
+    font-size: 30px;
+  }
+  .wiz-dash__scroll {
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+  }
+  .wiz-dash__table,
+  .wiz-dash__table tbody,
+  .wiz-dash__table tr,
+  .wiz-dash__table td {
+    display: block;
+    width: auto;
+  }
+  .wiz-dash__table thead {
+    display: none;
+  }
+  .wiz-dash__table tr {
+    margin-bottom: 14px;
+    border: 1px solid #e6eaf0;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .wiz-dash__table tbody tr:nth-child(even) {
+    background: #ffffff;
+  }
+  .wiz-dash__table td {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 16px;
+    border: 0;
+    border-bottom: 1px solid #eef1f6;
+    text-align: right;
+  }
+  .wiz-dash__table td:last-child {
+    border-bottom: 0;
+  }
+  .wiz-dash__table td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #8a91a0;
+    text-align: left;
+  }
+  .wiz-dash__practice,
+  .wiz-dash__date {
+    text-align: right;
+    min-width: 0;
+  }
+  .wiz-dash__score {
+    display: inline-block;
+  }
+  .wiz-dash__bar {
+    display: none;
+  }
+  .wiz-dash__btn {
+    display: flex;
+    width: 100%;
+    padding: 13px 16px;
+  }
+  .wiz-dash__table td[data-label="Results"] {
+    display: block;
+    padding: 12px 16px 14px;
+  }
+  .wiz-dash__table td[data-label="Results"]::before {
+    content: none;
+  }
+}
+
+/* Exam lock - shown instead of the dashboard, results, or the answer review
+   while the student still has a test running. */
+.wiz-exam-lock {
+  min-height: 60vh;
+  max-width: 720px;
+  padding: 48px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.wiz-exam-lock__card {
+  width: 100%;
+  text-align: center;
+  padding: 48px 40px;
+  border: 4px solid #00266457;
+  border-radius: 13px;
+  background: #ffffff;
+}
+.wiz-exam-lock__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
+  margin-bottom: 28px;
+  border-radius: 50%;
+  background: #0026640f;
+  color: #002664;
+  font-size: 34px;
+}
+.wiz-exam-lock__title {
+  margin: 0 0 14px;
+  color: #002664;
+  font-size: 38px;
+  line-height: 1.2;
+}
+.wiz-exam-lock__text {
+  margin: 0 auto 32px;
+  max-width: 30em;
+  font-size: 20px;
+  line-height: 1.55;
+  color: #3d4759;
+}
+.wiz-exam-lock__btn {
+  display: inline-block;
+  padding: 15px 38px;
+  border-radius: 8px;
+  background: #002664;
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: opacity 0.25s;
+}
+.wiz-exam-lock__btn:hover,
+.wiz-exam-lock__btn:focus {
+  opacity: 0.85;
+  color: #ffffff;
+  text-decoration: none;
+}
+.wiz-exam-lock__note {
+  margin: 26px 0 0;
+  font-size: 15px;
+  color: #6b7382;
+}
+
+@media (max-width: 600px) {
+  .wiz-exam-lock__card {
+    padding: 34px 22px;
+  }
+  .wiz-exam-lock__title {
+    font-size: 28px;
+  }
+  .wiz-exam-lock__text {
+    font-size: 17px;
+  }
+}
+
+/* Cloze passage readability.
+   The inline <select> is much taller than the text, so without an explicit
+   line-height the lines end up almost touching and the paragraph reads as a
+   solid block. Double spacing keeps the sentences separated. */
+.cloze-passage p {
+  line-height: 2.4;
+  margin-bottom: 1.6em;
+}
+.cloze-passage p:last-child {
+  margin-bottom: 0;
+}
+.cloze-passage .wiz-quiz-gap-wrap select {
+  margin: 0 6px;
+  vertical-align: middle;
+}
 .wiz-quiz-gap-wrap.correct-answer select {
   border-color: #4caf50;
   background-color: #dff0d8;

@@ -9,6 +9,19 @@
 // Get Header
 wp_head();
 global $wpdb;
+
+/* This page walks through the answers question by question and marks the correct
+   one, so it stays shut while the student's own test is running. It had no gate at
+   all before, not even the result open date. */
+if (wiz_quiz_get_active_attempt()) {
+    wiz_quiz_exam_lock_notice(
+        'You are in an exam now',
+        'Finish and submit your exam first. You can review your answers straight after.'
+    );
+    wp_footer();
+    return;
+}
+
 // Get the current taxonomy term
 $quiz_id = $_GET['quizid'];
 $term_id = $_GET['term'];

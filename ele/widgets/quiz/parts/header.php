@@ -83,7 +83,7 @@ if (!$slide) {
         const timerInterval = setInterval(function updateTimer() {
             if (time <= -60) {
                 clearInterval(timerInterval); 
-                var url = '<?php echo get_home_url() . '/results?quiz_id=' . $quiz_id . '&term=' . $term_id; ?>'; 
+                var url = '<?php echo esc_url_raw(wiz_quiz_finish_url($quiz_id, $term_id)); ?>'; 
                 window.location.href = url;
             }
             const minutes = Math.floor(time / 60);

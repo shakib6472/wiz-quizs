@@ -117,7 +117,9 @@ if ($slide) {
                     </div>
 <?php 
     $cloze_passage = get_post_meta($post_id, 'cloze_passage', true);
-    echo do_shortcode( wp_kses_post( wpautop( $cloze_passage ) ) );
+    // Same wrapper as main.php so the single question preview gets the same
+    // cloze line spacing instead of the old cramped layout.
+    echo '<div class="cloze-passage">' . do_shortcode( wp_kses_post( wpautop( $cloze_passage ) ) ) . '</div>';
     ?> </div>
     <?php
 }

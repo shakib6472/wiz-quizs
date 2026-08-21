@@ -134,7 +134,9 @@ if ($slide) {
                     </div>
                     <?php
                     $cloze_passage = get_post_meta($post_id, 'cloze_passage', true);
-                    echo do_shortcode(wp_kses_post(wpautop($cloze_passage)));
+                    // Wrapped so the passage can be given its own line spacing without
+                    // affecting the other question types (see .cloze-passage in style.css).
+                    echo '<div class="cloze-passage">' . do_shortcode(wp_kses_post(wpautop($cloze_passage))) . '</div>';
 
                     ?>
                     <br>
@@ -173,7 +175,7 @@ if ($slide) {
                 <a href="#">No</a>
             </div>
             <div class="wiz-btn view_results_on_page">
-                <a href="<?php echo home_url('/results') . '?quiz_id=' . $quiz_id . '&term=' . $term_id; ?>">Yes</a>
+                <a href="<?php echo esc_url(wiz_quiz_finish_url($quiz_id, $term_id)); ?>">Yes</a>
             </div>
         </div>
     </div>
@@ -210,7 +212,7 @@ if (!$slide) {
             console.log(warningtime);
             if (warningtime <= 0) {
                 clearInterval(timerIntervals);
-                var url = '<?php echo get_home_url() . '/results?quiz_id=' . $quiz_id . '&term=' . $term_id; ?>';
+                var url = '<?php echo esc_url_raw(wiz_quiz_finish_url($quiz_id, $term_id)); ?>';
                 window.location.href = url;
             } else if (warningtime <= 50) {
                 // Trigger the submit button click

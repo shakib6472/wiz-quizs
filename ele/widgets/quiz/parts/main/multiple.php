@@ -45,12 +45,7 @@ if (!$slide) {
 } else {
     $tax = $term->taxonomy;
 
-    $existing_result = $wpdb->get_row($wpdb->prepare(
-        "SELECT * FROM {$wpdb->prefix}wiz_results WHERE quiz_id = %d",
-        $quiz_id
-    )); 
-
-    $results = json_decode($existing_result->result, true);
+    $results = wiz_quiz_get_own_attempt_results($quiz_id, $tax);
     // $given_answer = $results[0]['answer_given'];
     //result lentgh
     $result_length = count($results);

@@ -13,6 +13,18 @@ global $wpdb;
 $quiz_id = isset($_GET['quiz_id']) ? $_GET['quiz_id'] : 0;
 
 if ($quiz_id != 0) {
+    /* Reaching this page through the submit button ends the exam and releases the
+       lock. Reaching it any other way while a test is running is a student peeking
+       at a score mid test, so it is refused. */
+    if (!wiz_quiz_handle_finish_request($quiz_id)) {
+        wiz_quiz_exam_lock_notice(
+            'You are in an exam now',
+            'Finish and submit your exam first. Your results will be available straight after.'
+        );
+        get_footer();
+        return;
+    }
+
     $term_id = $_GET['term'];
     //get term name( key ) by term id. 
     $term_name = get_term($term_id)->name;
@@ -76,33 +88,7 @@ if ($quiz_id != 0) {
     );
     $posts = get_posts($args);
 
-    $total_point = 0;
-    $gain_point = 0;
     $post_count = count($posts);
-    //toal point count
-    foreach ($posts as $post) {
-        $post_id = get_the_ID();
-        $question_type = get_post_meta($post_id, 'question_type', true);
-        $max_point = get_post_meta($post_id, 'max_point', true);
-        if (!$max_point) {
-            $max_point = 50;
-        }
-        if ('MCQ' === $question_type) {
-            $total_point++;
-        } else if ('Drag & Drop' === $question_type) {
-            $each_p = get_post_meta($post_id, 'drag_&_drop', true);
-            $total_point += $each_p;
-        } else if ('Multiple Drop Down' === $question_type) {
-            $each_p = get_post_meta($post_id, 'drop_down_options', true);
-            $total_point += $each_p;
-        } else if ('Writings' === $question_type) {
-            $total_point = $total_point + $max_point;
-        } else if ('Cloze Passage' === $question_type) {
-            $cloze_passage = get_post_meta($post_id, 'cloze_passage', true);
-            $each_p = substr_count($cloze_passage, 'wiz_gap');
-            $total_point += $each_p;
-        }
-    }
 
     $submitted_date = $existing_result->date;
     $date_obj = new DateTime($submitted_date);
@@ -114,17 +100,20 @@ if ($quiz_id != 0) {
     $seconds = $total_time % 60;
     $formatted_time = sprintf("%d hours %d minutes %d seconds", $hours, $minutes, $seconds);
     $results = json_decode($existing_result->result, true);
-    // Check if decoding was successful
 
-    // if ('Writings' !== $question_type) {
-    if (is_array($results)) {
-        // Loop through the results and log each result
-        foreach ($results as $result) { 
-            $gain_point += $result['gain_point'];
-        }
-    }
-    // }
-    $percentage = ($total_point > 0) ? ($gain_point / $total_point) * 100 : 0;
+    /* Scored in one shared place so this page and the dashboard can never show a
+       student two different marks for the same attempt. It also drops duplicate
+       answers for the same question, which is what used to push scores past 100%. */
+    $wiz_score   = wiz_quiz_score_attempt($results, $term);
+    $gain_point  = $wiz_score['gain'];
+    $total_point = $wiz_score['total'];
+    $percentage  = $wiz_score['percent'];
+
+    /* The question by question breakdown below picks the first entry it finds for
+       each question. Feed it the same deduplicated answers the score was built
+       from, otherwise a duplicated question would be reviewed against an older
+       answer than the one it was marked on. */
+    $results = array_values(wiz_quiz_dedupe_answers($results));
 
     ?>
 

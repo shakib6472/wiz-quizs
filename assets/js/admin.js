@@ -1,6 +1,7 @@
 jQuery(document).ready(function ($) {
     console.log('init');
 
+    // Toast Notification Function
     function showToastPlugin(heading, message, icon = 'success') {
         $.toast({
             heading: heading,
@@ -14,68 +15,70 @@ jQuery(document).ready(function ($) {
         });
     }
 
-
+    // 1. View Result Click & Redirect
+    // Action is now a real <a href> so the browser handles the navigation itself
+    // (that is what makes right click > open in new tab work). Only fall back to
+    // a scripted redirect for any legacy markup that is still not a link.
     $('.view_result').on('click', function () {
+        if (this.tagName === 'A' && $(this).attr('href')) {
+            return;
+        }
         var quizId = $(this).data('quiz_id');
-        console.log(quizId);
-        // redirect to the same link but just add quiz_id parametere
         window.location.href = window.location.href + '&quiz_id=' + quizId;
     });
 
+    // NOTE: Agar yeh Edit ke liye tha, toh button ki class '.edit_result' karke isko use karein
+    $('.edit_result').on('click', function () {
+        var quizId = $(this).data('edit_result');
+        console.log("Edit Quiz ID:", quizId);
+    });
+
+    // 2. Delete Result AJAX
     $('.del_result').on('click', function (e) {
         e.preventDefault();
-        // confirmation popup
         var result = confirm("Are you sure you want to delete this result?");
         if (result) {
-            $this = $(this);
-            $(this).text('Deleting...');
-            var quizId = $(this).data('quiz_id');
+            var $this = $(this); // Fixed: added 'var' to prevent global leak
+            $this.text('Deleting...');
+            var quizId = $this.data('quiz_id');
+            
             $.ajax({
                 type: 'POST',
-                url: ajax_object.ajax_url, // WordPress AJAX URL provided via wp_localize_script
+                url: ajax_object.ajax_url, 
                 data: {
-                    action: 'delete_quiz_admin_area', // Action hook to handle the AJAX request in your functions.php
-                    quiz_id: quizId, // Pass form data to the backend 
-                    
+                    action: 'delete_quiz_admin_area', 
+                    quiz_id: quizId 
                 },
                 dataType: 'json',
                 success: function (response) {
-                    // Remove the row from the table
                     if (response.success) {
                         $this.text('Deleted');
                         $this.parent().parent().parent().hide(500);
-                        showToastPlugin('Deleted', 'Quiz Deleted Successfully', 'danger');
+                        showToastPlugin('Deleted', 'Quiz Deleted Successfully', 'success'); // Fixed: changed icon to success
                     } else {
                         $this.text('Delete');
-                        showToastPlugin('Error', 'Something went wrong', 'success');
+                        showToastPlugin('Error', 'Something went wrong', 'error'); // Fixed: changed icon to error
                     }
-
                 },
                 error: function (xhr, textStatus, errorThrown) {
-                    // Handle error
                     console.error('Error:', errorThrown);
                 }
             });
         } else {
-          console.log('Cancelled');
+            console.log('Cancelled');
         }
     });
 
-    $('.view_result').on('click', function () {
-        var quizId = $(this).data('edit_result');
-        console.log(quizId);
-    });
-
+    // 3. Update Writing Result AJAX
     $(".btn-update_result").on("click", function () {
         var score = $("#score").val();
         var quiz_id = $(this).data('quiz_id');
         var question_id = $(this).data('que');
-        var updated_answer = quill.root.innerHTML;
+        var updated_answer = quill.root.innerHTML; // Make sure 'quill' variable is globally available
         var comment = $("#comment").val();
-        $(this).text("Updating...");
-        console.log(score);
-        console.log(quiz_id);
-        console.log(question_id);
+        
+        var $btn = $(this);
+        $btn.text("Updating...");
 
         $.ajax({
             url: ajax_object.ajax_url,
@@ -89,27 +92,25 @@ jQuery(document).ready(function ($) {
                 comment: comment
             },
             success: function (response) {
-                console.log(response);
                 if (response.data == "success") {
-                    $(".btn-update_result").text("Updated");
-                    showToastPlugin("Success", "Everything Updated Successfully");
+                    $btn.text("Updated");
+                    showToastPlugin("Success", "Everything Updated Successfully", "success");
                     setTimeout(function () {
-                        $(".btn-update_result").text("Update");
+                        $btn.text("Update");
                     }, 2000);
                 }
             }
         });
     });
 
+    // 4. Update MCQ Answer AJAX
     $(".update_mcq_answer").on("click", function () {
         var quiz_id = $(this).data('quiz_id');
         var question_id = $(this).data('que');
         var updated_answer = $('input[name="q' + question_id + '-ans"]:checked').val();
-
-        $(this).text("Updating...");
-        console.log(quiz_id);
-        console.log(question_id);
-        console.log(updated_answer);
+        
+        var $btn = $(this);
+        $btn.text("Updating...");
 
         $.ajax({
             url: ajax_object.ajax_url,
@@ -121,40 +122,36 @@ jQuery(document).ready(function ($) {
                 updated_answer: updated_answer
             },
             success: function (response) {
-                console.log(response);
                 if (response.data == "success") {
-                    $(".update_mcq_answer").text("Updated");
-                    showToastPlugin("Success", "Updated Successfully");
+                    $btn.text("Updated");
+                    showToastPlugin("Success", "Updated Successfully", "success");
                     setTimeout(function () {
-                        $(".update_mcq_answer").text("Update");
+                        $btn.text("Update");
                     }, 2000);
                 }
             }
         });
     });
 
+    // 5. Update Multiple Answer AJAX
     $(".update_multiple_answer").on("click", function () {
-
         var quiz_id = $(this).data('quiz_id');
         var question_id = $(this).data('que');
         var parentofmltpls = $(this).parent().parent().parent();
         const answers = [];
+        
         var select_answers = parentofmltpls.find('select');
-        select_answers.each(function (e) {
+        select_answers.each(function () {
             var dropdownid = $(this).data('index');
             var selected = $(this).val();
-            answers.push(
-                {
-                    'dropdown_id': dropdownid,
-                    'answer': selected
-                })
+            answers.push({
+                'dropdown_id': dropdownid,
+                'answer': selected
+            });
         });
 
-
-        $(this).text("Updating...");
-        console.log(quiz_id);
-        console.log(question_id);
-        console.log(answers);
+        var $btn = $(this);
+        $btn.text("Updating...");
 
         $.ajax({
             url: ajax_object.ajax_url,
@@ -166,24 +163,24 @@ jQuery(document).ready(function ($) {
                 updated_answer: answers
             },
             success: function (response) {
-                console.log(response);
                 if (response.data == "success") {
-                    $(".update_multiple_answer").text("Updated");
-                    showToastPlugin("Success", "Updated Successfully");
+                    $btn.text("Updated");
+                    showToastPlugin("Success", "Updated Successfully", "success");
                     setTimeout(function () {
-                        $(".update_multiple_answer").text("Update");
+                        $btn.text("Update");
                     }, 2000);
                 }
             }
         });
     });
 
+    // 6. Update Drag Answer AJAX
     $(".update_drag_answer").on("click", function () {
-
         var quiz_id = $(this).data('quiz_id');
         var question_id = $(this).data('que');
         var parentofmltpls = $(this).parent().parent().parent();
         const results = [];
+        
         var dropAnswerboxes = parentofmltpls.find('.answer-box');
         dropAnswerboxes.each(function () {
             const boxId = $(this).data("que-id");
@@ -191,11 +188,8 @@ jQuery(document).ready(function ($) {
             results.push({ boxId, option });
         });
 
-
-        $(this).text("Updating...");
-        console.log(quiz_id);
-        console.log(question_id);
-        console.log(results);
+        var $btn = $(this);
+        $btn.text("Updating...");
 
         $.ajax({
             url: ajax_object.ajax_url,
@@ -207,25 +201,24 @@ jQuery(document).ready(function ($) {
                 updated_answer: results
             },
             success: function (response) {
-                console.log(response);
                 if (response.data == "success") {
-                    $(".update_drag_answer").text("Updated");
-                    showToastPlugin("Success", "Updated Successfully");
+                    $btn.text("Updated");
+                    showToastPlugin("Success", "Updated Successfully", "success");
                     setTimeout(function () {
-                        $(".update_drag_answer").text("Update");
+                        $btn.text("Update");
                     }, 2000);
                 }
             }
         });
     });
 
+    // 7. Update Cloze (Fill in the blanks) Answer AJAX
     $(".update_cloze_answer").on("click", function () {
-
         var quiz_id = $(this).data('quiz_id');
         var question_id = $(this).data('que');
         var parentofmltpls = $(this).parent().parent().parent();
-
         const results = [];
+        
         var selectboxes = parentofmltpls.find('select');
         selectboxes.each(function () {
             const gap_id = $(this).data("gap-id");
@@ -233,12 +226,8 @@ jQuery(document).ready(function ($) {
             results.push({ gap_id, given_ans });
         });
 
-
-
-        $(this).text("Updating...");
-        console.log(quiz_id);
-        console.log(question_id);
-        console.log(results);
+        var $btn = $(this);
+        $btn.text("Updating...");
 
         $.ajax({
             url: ajax_object.ajax_url,
@@ -250,43 +239,38 @@ jQuery(document).ready(function ($) {
                 updated_answer: results
             },
             success: function (response) {
-                console.log(response);
                 if (response.data == "success") {
-                    $(".update_cloze_answer").text("Updated");
-                    showToastPlugin("Success", "Updated Successfully");
+                    $btn.text("Updated");
+                    showToastPlugin("Success", "Updated Successfully", "success");
                     setTimeout(function () {
-                        $(".update_cloze_answer").text("Update");
+                        $btn.text("Update");
                     }, 2000);
                 }
             },
             error: function (xhr, textStatus, errorThrown) {
-                // Handle error
                 console.log('Error:', errorThrown);
             }
         });
     });
 
-    // Common function to make elements draggable
+    // --- DRAG AND DROP JQUERY UI FUNCTIONS ---
     function makeDraggable($elements) {
         $elements.draggable({
             revert: "invalid",
             stack: ".drag_option",
             cursor: "move",
-            containment: "window" // Use window for broader dragging
+            containment: "window"
         });
     }
 
-    // Initialize draggable options
     makeDraggable($(".drag_option"));
 
-    // Make answer boxes droppable
     $(".answer-box").droppable({
         accept: ".drag_option",
         drop: function (event, ui) {
             const $box = $(this);
             const $option = $(ui.draggable);
 
-            // If the box is already filled, move existing option back
             if ($box.hasClass("filled")) {
                 const $existingOption = $box.find(".drag_option").detach();
                 $("#options").append($existingOption);
@@ -294,34 +278,34 @@ jQuery(document).ready(function ($) {
                 makeDraggable($existingOption);
             }
 
-            // Add the new option
             $box.empty().append($option).addClass("filled");
             $option.css({ top: "0px", left: "0px" });
         }
     });
 
-    // Make the options pool droppable
     $("#options").droppable({
         accept: ".drag_option",
         drop: function (event, ui) {
             const $option = $(ui.draggable);
             const $box = $option.closest(".answer-box");
 
-            // Reset answer box if applicable
             if ($box.length) {
                 $box.removeClass("filled").html('<span class="placeholder">Drop here</span>');
             }
 
-            // Move option back to pool
             const $clonedOption = $option.clone().css({ top: "0px", left: "0px" });
             $(this).append($clonedOption);
-            $option.remove(); // Remove the original to prevent duplicates
+            $option.remove();
 
             makeDraggable($clonedOption);
         }
     });
- 
-    let table = new DataTable('.result-table');
 
+    // 8. Safe DataTables Initialization with Descending Order on Column Index 3 (Date)
+    $('.result-table').DataTable({
+        "order": [[3, "desc"]],
+        "pageLength": 25,
+        "lengthMenu": [10, 25, 50, 100]
+    });
 
 });

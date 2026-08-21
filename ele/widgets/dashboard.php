@@ -2,196 +2,234 @@
 
 /**
  * Template Dashboard Page
- * 
+ *
+ * The student's own results, split into one section per subject.
+ *
  * @package Dashboard
  */
 
 // Get Header (this will include the <head> section and wp_head())
 get_header();
-global $wpdb;
-$quiz_results_table = $wpdb->prefix . 'wiz_results';
-$quiz_wrttings_results_table = $wpdb->prefix . 'wiz_writting_results';
-$prname = 'Guest';
-// Get the current user if logged in
-if (is_user_logged_in()) {
-    // user id
-    $current_user = get_current_user_id();
-    if ($current_user) {
-        $current_use = get_user_by('id', $current_user);
-        $prname = $current_use->user_firstname . ' ' . $current_use->user_lastname;
-    } elseif (isset($_COOKIE['user_name'])) {
-        $user_name = $_COOKIE['user_name'];
-        $prname = $user_name;
-    }
-} else {
-    $current_user = 0;
+
+/* Nothing here is safe to show while the student has a test running - the tables
+   list every attempt with its score. */
+if (wiz_quiz_get_active_attempt()) {
+    wiz_quiz_exam_lock_notice(
+        'You are in an exam',
+        'Finish the exam first. Your dashboard is unavailable while a test is in progress.'
+    );
+    get_footer();
+    return;
 }
-$device_id = sanitize_text_field($_SERVER['REMOTE_ADDR']); // sanitize IP address
-$result_query = $wpdb->prepare(
-    "SELECT * FROM $quiz_results_table WHERE user_id = %d  ORDER BY id DESC",
-    $current_user
+
+global $wpdb;
+
+$quiz_results_table          = $wpdb->prefix . 'wiz_results';
+$quiz_wrttings_results_table = $wpdb->prefix . 'wiz_writting_results';
+
+/* Deliberately NOT called $current_user: this template is included at global
+   scope, and $current_user is one of WordPress's own globals holding the WP_User
+   object. Assigning to it here replaces that object and makes every later call to
+   wp_get_current_user() - including ones inside the theme footer - re-resolve the
+   user from cookies. */
+$prname      = 'Guest';
+$wiz_user_id = 0;
+
+if (is_user_logged_in()) {
+    $wiz_user_id = get_current_user_id();
+    $wiz_user    = get_user_by('id', $wiz_user_id);
+
+    if ($wiz_user) {
+        $prname = trim($wiz_user->user_firstname . ' ' . $wiz_user->user_lastname);
+    }
+
+    if ($prname === '' && isset($_COOKIE['user_name'])) {
+        $prname = $_COOKIE['user_name'];
+    }
+}
+
+$quiz_results = $wpdb->get_results($wpdb->prepare(
+    "SELECT * FROM $quiz_results_table WHERE user_id = %d ORDER BY id DESC",
+    $wiz_user_id
+));
+
+$writting_result = $wpdb->get_results($wpdb->prepare(
+    "SELECT * FROM $quiz_wrttings_results_table WHERE user_id = %d ORDER BY id DESC",
+    $wiz_user_id
+));
+
+$all_results = array_merge(
+    array_filter($quiz_results, function ($result) {
+        return $result->result !== '';
+    }),
+    array_filter($writting_result, function ($result) {
+        return $result->result !== '';
+    })
 );
 
-$writting_result_query = $wpdb->prepare(
-    "SELECT * FROM $quiz_wrttings_results_table WHERE user_id = %d  ORDER BY id DESC",
-    $current_user
-);
-
-$quiz_results = $wpdb->get_results($result_query);
-$writting_result = $wpdb->get_results($writting_result_query);
-
-$quiz_results = array_filter($quiz_results, function ($result) {
-    return $result->result !== '';
-});
-$writting_result = array_filter($writting_result, function ($result) {
-    return $result->result !== '';
-});
-// merger the two arrays
-$all_results = array_merge($quiz_results, $writting_result);
-// sort the array by date
 usort($all_results, function ($a, $b) {
     return strtotime($a->date) - strtotime($b->date);
 });
 
+/* Group the attempts by subject. Which subject a row belongs to comes from its own
+   term's taxonomy rather than from a fixed list in this template, so nothing here
+   has to change if the site gains another subject later. */
+$attempts_by_subject = array();
+
+foreach ($all_results as $result) {
+    $term = get_term((int) $result->quiz_type_id);
+
+    if (!$term || is_wp_error($term)) {
+        continue;
+    }
+
+    $score = wiz_quiz_score_attempt($result->result, $term);
+
+    $total_time = (int) $result->total_time;
+    $hours      = floor($total_time / 3600);
+    $minutes    = floor(($total_time % 3600) / 60);
+    $seconds    = $total_time % 60;
+
+    if ($hours > 0) {
+        $formatted_time = sprintf('%d hr %02d min %02d sec', $hours, $minutes, $seconds);
+    } elseif ($minutes > 0) {
+        $formatted_time = sprintf('%d min %02d sec', $minutes, $seconds);
+    } else {
+        $formatted_time = sprintf('%d sec', $seconds);
+    }
+
+    $date_obj = date_create($result->date);
+
+    $attempts_by_subject[$term->taxonomy][] = array(
+        'quiz_id'  => $result->quiz_id,
+        'date'     => $date_obj ? $date_obj->format('D, d M Y \@ g:ia') : $result->date,
+        'duration' => $formatted_time,
+        'type'     => wiz_quiz_subject_label($term->taxonomy),
+        'practice' => $term->name,
+        'percent'  => $score['percent'],
+        'gain'     => $score['gain'],
+        'total'    => $score['total'],
+        'link'     => add_query_arg(
+            array('quiz_id' => rawurlencode($result->quiz_id), 'term' => (int) $term->term_id),
+            home_url('/results/')
+        ),
+    );
+}
+
+/* Show the subjects in a fixed reading order, then anything unrecognised after. */
+$subject_order = array_keys(wiz_quiz_subjects());
+
+foreach (array_keys($attempts_by_subject) as $taxonomy) {
+    if (!in_array($taxonomy, $subject_order, true)) {
+        $subject_order[] = $taxonomy;
+    }
+}
+
 ?>
 
-<div class="wiz_container dashbaord_container">
-    <div class="welcome-header">
-        <h1 class="welcoming"> Your results <?php echo $prname; ?></h1>
-        <?php
-        if (!$all_results) {
-            ?>
-            <div class="dashbaord_container" style="text-align: center;">
-                <h4>You Didn't takes any Attempt Yet</h4>
-            </div> <?php
-            // Get Footer ( this will include wp_footer() and closing tags )
-            get_footer();
-            return;
-        }
+<?php /* Deliberately not .wiz_container: that class is built for the quiz screen
+   and carries max-height:100vh with overflow:hidden, which would clip a long
+   results list to one screenful with no way to scroll. */ ?>
+<div class="wiz-dash">
+
+    <header class="wiz-dash__header">
+        <h1 class="wiz-dash__title">Your results</h1>
+        <?php if ($prname !== '') { ?>
+            <p class="wiz-dash__name"><?php echo esc_html($prname); ?></p>
+        <?php } ?>
+    </header>
+
+    <?php
+    if (!$attempts_by_subject) {
         ?>
-        <h4>My Attempts</h4>
-    </div>
+        <div class="wiz-dash__empty">
+            <h2>No results yet</h2>
+            <p>Once you finish a test it will appear here, grouped by subject.</p>
+        </div>
+        <?php
+        get_footer();
+        return;
+    }
 
+    foreach ($subject_order as $taxonomy) {
+        if (empty($attempts_by_subject[$taxonomy])) {
+            continue; // A subject the student has never sat is left out entirely.
+        }
 
-    <table>
-        <thead>
-            <tr>
-                <th>Quiz ID</th>
-                <th>Date</th>
-                <th>Total Time</th>
-                <th>Quiz Type</th>
-                <th>Practice Name</th>
-                <th>Score</th>
-                <th>Results</th>
-            </tr>
-        </thead>
-        <tbody>
-            <?php
-            foreach ($all_results as $result) {
-                $quiz_id = $result->quiz_id;
-                $date = $result->date;
-                $date_obj = new DateTime($date);
-                $formatted_date = $date_obj->format('D, d M Y @ g:ia');
-                $total_time = $result->total_time;
-                $hours = floor($total_time / 3600);
-                $minutes = floor(($total_time % 3600) / 60);
-                $seconds = $total_time % 60;
-                $formatted_time = sprintf("%d hours %d minutes %d seconds", $hours, $minutes, $seconds);
-                $quiz_type_id = isset($result->quiz_type_id) ? $result->quiz_type_id : 5;
-                $practice_name = get_term($quiz_type_id)->name;
-                $tax = get_term($quiz_type_id)->taxonomy;
-                $term_id = $quiz_type_id;
-                //Define Post Type name
-                $quiz_type = 'Reading';
-                if ($tax == 'reading-practice') {
-                    $quiz_type = 'Reading';
-                } else if ($tax == 'mathenatical-practice') {
-                    $quiz_type = 'Mathematical Reasoning';
-                } else if ($tax == 'thinking-skll-practice') {
-                    $quiz_type = 'Thinking Skill';
-                } else if ($tax == 'writtings-practice') {
-                    $quiz_type = 'Writing';
-                }
-                $result_id = $result->quiz_id;
-                $result_link = get_site_url() . '/results/?quiz_id=' . $result_id . '&term=' . $quiz_type_id;
+        $attempts = $attempts_by_subject[$taxonomy];
+        $count    = count($attempts);
 
+        $average = 0;
+        foreach ($attempts as $attempt) {
+            $average += $attempt['percent'];
+        }
+        $average = $count > 0 ? $average / $count : 0;
+        ?>
 
-                $args = array(
-                    'post_type' => array('mathematical-reasoni', 'reading', 'thinking-skill', 'writing'), // Include the post types
-                    'tax_query' => array(
-                        array(
-                            'taxonomy' => $tax, // Use the current taxonomy of the term
-                            'field' => 'term_id', // You can also use 'slug' or 'name'
-                            'terms' => $term_id,
-                        ),
-                    ),
-                    'meta_key' => 'the_question_number',
-                    'orderby' => 'meta_value_num', // Sort by date
-                    'order' => 'ASC',  // Oldest posts first
-                    'posts_per_page' => -1, // Get all posts, adjust the number if you want pagination
-                );
-                $posts = get_posts($args);
+        <section class="wiz-dash__subject">
 
-                $total_point = 0;
-                $gain_point = 0;
-                $post_count = count($posts);
+            <div class="wiz-dash__subject-head">
+                <h2 class="wiz-dash__subject-name"><?php echo esc_html(wiz_quiz_subject_label($taxonomy)); ?></h2>
+                <p class="wiz-dash__subject-meta">
+                    <?php echo (int) $count; ?> <?php echo $count === 1 ? 'attempt' : 'attempts'; ?>
+                    <span class="wiz-dash__dot" aria-hidden="true">&middot;</span>
+                    Average <strong><?php echo number_format($average, 0); ?>%</strong>
+                </p>
+            </div>
 
-                foreach ($posts as $post) {
-                    $post_id = get_the_ID();
-                    $question_type = get_post_meta($post_id, 'question_type', true);
-                    $max_point = get_post_meta($post_id, 'max_point', true);
-                    if (!$max_point) {
-                        $max_point = 50;
-                    }
-                    if ('MCQ' === $question_type) {
-                        $total_point++;
-                    } else if ('Drag & Drop' === $question_type) {
-                        $each_p = get_post_meta($post_id, 'drag_&_drop', true);
-                        $total_point += $each_p;
-                    } else if ('Multiple Drop Down' === $question_type) {
-                        $each_p = get_post_meta($post_id, 'drop_down_options', true);
-                        $total_point += $each_p;
-                    } else if ('Writings' === $question_type) {
+            <div class="wiz-dash__scroll">
+                <table class="wiz-dash__table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Quiz ID</th>
+                            <th scope="col">Date</th>
+                            <th scope="col">Total Time</th>
+                            <th scope="col">Quiz Type</th>
+                            <th scope="col">Practice Name</th>
+                            <th scope="col">Score</th>
+                            <th scope="col"><span class="wiz-dash__sr">Results</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($attempts as $attempt) { ?>
+                            <tr>
+                                <td data-label="Quiz ID" class="wiz-dash__id">#<?php echo esc_html($attempt['quiz_id']); ?></td>
+                                <td data-label="Date" class="wiz-dash__date"><?php echo esc_html($attempt['date']); ?></td>
+                                <td data-label="Total Time"><?php echo esc_html($attempt['duration']); ?></td>
+                                <td data-label="Quiz Type"><span class="wiz-dash__type"><?php echo esc_html($attempt['type']); ?></span></td>
+                                <td data-label="Practice Name" class="wiz-dash__practice"><?php echo esc_html($attempt['practice']); ?></td>
+                                <td data-label="Score">
+                                    <span class="wiz-dash__score wiz-dash__score--<?php echo esc_attr(wiz_quiz_score_band($attempt['percent'])); ?>">
+                                        <?php echo number_format($attempt['percent'], 0); ?><span class="wiz-dash__pc">%</span>
+                                    </span>
+                                    <span class="wiz-dash__bar" role="img"
+                                        aria-label="<?php echo esc_attr($attempt['gain'] . ' out of ' . $attempt['total'] . ' marks'); ?>">
+                                        <span class="wiz-dash__bar-fill" style="width: <?php echo esc_attr(min(100, max(0, round($attempt['percent'])))); ?>%"></span>
+                                    </span>
+                                </td>
+                                <td data-label="Results">
+                                    <a class="wiz-dash__btn" href="<?php echo esc_url($attempt['link']); ?>">
+                                        <span>View Result<span class="wiz-dash__sr"> for quiz <?php echo esc_html($attempt['quiz_id']); ?></span></span>
+                                        <svg class="wiz-dash__chev" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"
+                                            fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M9 5l7 7-7 7"></path>
+                                        </svg>
+                                    </a>
+                                </td>
+                            </tr>
+                        <?php } ?>
+                    </tbody>
+                </table>
+            </div>
 
-                        $total_point = $total_point + $max_point;
-                    } else if ('Cloze Passage' === $question_type) {
-                        $cloze_passage = get_post_meta($post_id, 'cloze_passage', true);
-                        $each_p = substr_count($cloze_passage, 'wiz_gap');
-                        $total_point += $each_p;
-                    }
-                }
+        </section>
 
-                $results = json_decode($result->result, true);
+        <?php
+    }
+    ?>
 
-                if (is_array($results)) {
-                    // Loop through the results and log each result
-                    foreach ($results as $result) {
-                        $gain_point += $result['gain_point'];
-                    }
-                }
-                $percentage = ($total_point > 0) ? ($gain_point / $total_point) * 100 : 0;
-
-
-                ?>
-                <tr>
-                    <td>#<?php echo $quiz_id; ?></td>
-                    <td><?php echo $formatted_date; ?></td>
-                    <td><?php echo $formatted_time; ?></td>
-                    <td><?php echo $quiz_type; ?></td>
-                    <td><?php echo $practice_name; ?></td>
-                    <td><?php echo round($percentage, 2); ?>%</td>
-                    <td><a href="<?php echo $result_link; ?>" class="results">View Result</a></td>
-                </tr>
-                <?php
-            }
-
-
-            ?>
-
-        </tbody>
-    </table>
 </div>
 
 <?php
 // Get Footer ( this will include wp_footer() and closing tags )
-wp_footer();
+get_footer();

@@ -39,18 +39,7 @@ if (!$slide) {
 <?php
 } else { 
     $tax = $term->taxonomy;
-    if ($tax != 'writtings-practice') {
-        $existing_result = $wpdb->get_row($wpdb->prepare(
-            "SELECT * FROM {$wpdb->prefix}wiz_results WHERE quiz_id = %d",
-            $quiz_id
-        ));
-    } else {
-        $existing_result = $wpdb->get_row($wpdb->prepare(
-            "SELECT * FROM {$wpdb->prefix}wiz_writting_results WHERE quiz_id = %d",
-            $quiz_id
-        ));
-    }
-    $results = json_decode($existing_result->result, true);
+    $results = wiz_quiz_get_own_attempt_results($quiz_id, $tax);
 
     foreach ($results as $rindex => $result) {
         $question_id = $result['question_id'];

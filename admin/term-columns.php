@@ -186,6 +186,12 @@ function wiz_quiz_term_date_inline_style()
     .wiz-term-date-status { font-size: 12px; line-height: 1; }
     .wiz-term-date-status.is-saved { color: #46804a; }
     .wiz-term-date-status.is-error { color: #dc3232; }
+    .column-wiz_group { width: 11em; }
+    .wiz-term-group-field { display: flex; align-items: center; gap: 6px; }
+    .wiz-term-group { max-width: 10em; }
+    .wiz-term-group.is-saving { opacity: .6; }
+    .wiz-term-group.is-saved { border-color: #46b450; box-shadow: 0 0 0 1px #46b450; }
+    .wiz-term-group.is-error { border-color: #dc3232; box-shadow: 0 0 0 1px #dc3232; }
     ';
 }
 
@@ -194,6 +200,40 @@ function wiz_quiz_term_date_inline_script()
     return <<<'JS'
 jQuery(function ($) {
     var TIMERS = {};
+
+    $(document).on('change', '.wiz-term-group', function () {
+        var $select = $(this);
+        var $status = $select.siblings('.wiz-term-date-status');
+
+        $select.removeClass('is-saved is-error').addClass('is-saving');
+        $status.text('Saving...').attr('class', 'wiz-term-date-status');
+
+        $.post(wizTermDates.ajax_url, {
+            action: 'wiz_quiz_save_term_group',
+            nonce: wizTermDates.nonce,
+            term_id: $select.attr('data-term'),
+            group_id: $select.val()
+        }).done(function (response) {
+            if (response && response.success) {
+                $select.removeClass('is-saving is-error').addClass('is-saved');
+                $status.text('Saved').attr('class', 'wiz-term-date-status is-saved');
+            } else {
+                var message = (response && response.data && response.data.message) ? response.data.message : 'Could not save';
+                $select.removeClass('is-saving is-saved').addClass('is-error');
+                $status.text(message).attr('class', 'wiz-term-date-status is-error');
+            }
+        }).fail(function () {
+            $select.removeClass('is-saving is-saved').addClass('is-error');
+            $status.text('Could not save').attr('class', 'wiz-term-date-status is-error');
+        }).always(function () {
+            var id = 'group-' + $select.attr('data-term');
+            clearTimeout(TIMERS[id]);
+            TIMERS[id] = setTimeout(function () {
+                $select.removeClass('is-saved is-error');
+                $status.text('').attr('class', 'wiz-term-date-status');
+            }, 4000);
+        });
+    });
 
     $(document).on('change', '.wiz-term-date', function () {
         var $input = $(this);

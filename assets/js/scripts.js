@@ -82,7 +82,66 @@ jQuery(document).ready(function ($) {
         });
     }
 
+    /* Set while the test is finishing itself because the clock ran out. The save
+       functions below all end by moving the student to the next slide, and on the
+       last one that raises the "are you sure" modal - neither of which should
+       happen when we are already on our way to the results page. */
+    var wizAutoFinishing = false;
+
+    /**
+     * Save whatever is on the slide the student is looking at, then go to `url`.
+     *
+     * The clock has to be able to do this without the student pressing anything.
+     * Writing tasks are the reason this matters most: every writing test is a
+     * single question, so until this runs there is nothing saved at all and the
+     * student's whole piece exists only in the browser.
+     */
+    window.wizQuizFinishNow = function (url) {
+        if (wizAutoFinishing) {
+            return;
+        }
+        wizAutoFinishing = true;
+
+        var left = false;
+        var leave = function () {
+            if (left) { return; }
+            left = true;
+            window.location.href = url;
+        };
+
+        var $active = $('.slides.active');
+        var handlers = {
+            'MCQ': wiz_proccess_mcq_question,
+            'Writings': wiz_proccess_writting_question,
+            'Drag & Drop': wiz_proccess_drag_question,
+            'Multiple Drop Down': wiz_proccess_multiple_question,
+            'Cloze Passage': wiz_proccess_cloze_passage_question
+        };
+        var handler = $active.length ? handlers[$active.data('que-type')] : null;
+
+        if (!handler) {
+            leave();   // still on the instructions page, or a type we cannot save
+            return;
+        }
+
+        // Leave as soon as the save has gone through. ajaxStop only fires if a
+        // request actually started - a blank answer saves nothing - so the timer
+        // below is what guarantees the student is never stranded here.
+        $(document).one('ajaxStop', leave);
+        setTimeout(leave, 5000);
+
+        try {
+            handler($active);
+        } catch (e) {
+            leave();
+        }
+    };
+
     function wiz_moving_sliders(nextSlide, maxSlide) {
+        if (wizAutoFinishing) {
+            hideLoader();
+            return;
+        }
         if (nextSlide > maxSlide) {
             // redirect to Result Page 
             $('.wiz_modal').css('display', 'flex');

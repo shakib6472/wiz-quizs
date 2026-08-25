@@ -82,9 +82,16 @@ if (!$slide) {
         }
         const timerInterval = setInterval(function updateTimer() {
             if (time <= -60) {
-                clearInterval(timerInterval); 
-                var url = '<?php echo esc_url_raw(wiz_quiz_finish_url($quiz_id, $term_id)); ?>'; 
-                window.location.href = url;
+                clearInterval(timerInterval);
+                /* Same moment as the warning timer in main.php - whichever gets here
+                   first wins, and wizQuizFinishNow ignores the second call. Save the
+                   answer on screen before leaving. */
+                var url = '<?php echo esc_url_raw(wiz_quiz_finish_url($quiz_id, $term_id)); ?>';
+                if (typeof window.wizQuizFinishNow === 'function') {
+                    window.wizQuizFinishNow(url);
+                } else {
+                    window.location.href = url;
+                }
             }
             const minutes = Math.floor(time / 60);
             const seconds = time % 60;

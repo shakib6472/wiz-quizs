@@ -1853,7 +1853,10 @@ body .ql-editor {
 /* Submission warning */
 .wiz_submission_warning {
   display: none;
-  height: 90%;
+  /* Was 90%, which left a strip of the footer showing underneath. Students were
+     reaching through that gap to click Next, because the overlay itself offered
+     no way to submit. It now covers the screen and carries its own button. */
+  height: 100%;
   background: #ffffffe6;
   position: fixed;
   width: 100%;
@@ -1865,6 +1868,24 @@ body .ql-editor {
   justify-content: center;
   align-items: center;
 }
+.wiz_submission_warning .modal-box .buttons {
+  margin-top: 30px;
+}
+.wiz_submission_warning .wiz-btn.finish-now a {
+  display: inline-block;
+  padding: 14px 34px;
+  border-radius: 6px;
+  background: #002664;
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.wiz_submission_warning .wiz-btn.finish-now a:hover {
+  opacity: 0.88;
+  color: #ffffff;
+  text-decoration: none;
+}
 .wiz_submission_warning .modal-box {
   text-align: center;
 }
@@ -1874,6 +1895,30 @@ body .ql-editor {
   width: auto;
   margin: 10px;
   /* text-transform: capitalize; */
+}
+
+/* Test group headings on the taxonomy widget - same red condensed heading the
+   dashboard uses, so the two pages read as one system. */
+.wiz-tax-group {
+  margin: 34px 0 14px;
+  font-family: "Bebas Neue", "Lora", "Georgia", serif;
+  font-size: 32px;
+  line-height: 1.1;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #c8102e;
+}
+.wiz-tax-group:first-child {
+  margin-top: 8px;
+}
+.wiz-tax-group-items {
+  margin-bottom: 8px;
+}
+
+@media (max-width: 600px) {
+  .wiz-tax-group {
+    font-size: 26px;
+  }
 }
 
 /* ==========================================================================
@@ -2068,6 +2113,19 @@ body .ql-editor {
 .wiz-dash__score--low {
   color: #96201f;
 }
+/* A writing task the teacher has not marked yet - deliberately quiet, so it does
+   not read like a zero score. */
+.wiz-dash__pending {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #eef1f6;
+  color: #5a6376;
+  font-size: 13px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
 .wiz-dash__bar {
   display: block;
   width: 72%;

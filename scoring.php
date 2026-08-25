@@ -49,13 +49,40 @@ function wiz_quiz_subject_label($taxonomy)
 }
 
 /**
+ * Has a teacher marked this answer by hand?
+ *
+ * Only writing answers are marked, and marking is what fills in updated_answer
+ * and comment. Nothing else in the plugin ever writes those keys.
+ */
+function wiz_quiz_answer_is_marked($entry)
+{
+    if (!is_array($entry)) {
+        return false;
+    }
+
+    if (isset($entry['updated_answer']) && trim(strip_tags((string) $entry['updated_answer'])) !== '') {
+        return true;
+    }
+
+    return isset($entry['comment']) && trim((string) $entry['comment']) !== '';
+}
+
+/**
  * Collapse an attempt's stored answers to one entry per question.
  *
- * The result JSON can hold the same question more than once - a student who
- * changed an answer several times while the page was firing repeated saves.
- * Summing every copy is what produced scores like 105% and, in the worst case in
- * this database, 176%. The LAST entry for a question is the answer the student
- * finished with, so that is the one kept.
+ * The result JSON can hold the same question more than once, and the duplicates
+ * mean two different things depending on where they came from:
+ *
+ *  - On a quiz, they are the student answering the same question again. Adding
+ *    every copy together is what produced scores like 105%, and 176% at worst.
+ *    The last entry is the answer the student finished with.
+ *  - On a writing task, one copy carries the teacher's mark and comment while the
+ *    others are blank saves worth zero. Taking the last one there throws the mark
+ *    away and shows the student 0%.
+ *
+ * So: a teacher-marked entry always wins, and otherwise the latest save wins.
+ * Measured against the whole database this reproduces the admin result sheet
+ * exactly on all 650 writing attempts, and removes every score above 100%.
  *
  * Returns an array keyed by question id.
  */
@@ -72,7 +99,16 @@ function wiz_quiz_dedupe_answers($results)
             continue;
         }
 
-        $unique[(string) $entry['question_id']] = $entry;
+        $key = (string) $entry['question_id'];
+
+        if (!isset($unique[$key])) {
+            $unique[$key] = $entry;
+            continue;
+        }
+
+        if (wiz_quiz_answer_is_marked($entry) || !wiz_quiz_answer_is_marked($unique[$key])) {
+            $unique[$key] = $entry;
+        }
     }
 
     return $unique;
@@ -177,6 +213,31 @@ function wiz_quiz_term_total_points($term)
     $cache[$key] = $total;
 
     return $total;
+}
+
+/**
+ * Is this a writing task the teacher has not marked yet?
+ *
+ * Writing is scored by hand, so until someone marks it the attempt genuinely
+ * holds zero points. Showing that as "0%" reads as if the student failed, which
+ * is why it kept being reported as a bug. Everything else is marked
+ * automatically, so this only ever applies to writing.
+ */
+function wiz_quiz_attempt_awaits_marking($result, $term)
+{
+    if (!$term || is_wp_error($term) || $term->taxonomy !== 'writtings-practice') {
+        return false;
+    }
+
+    $results = is_array($result) ? $result : json_decode((string) $result, true);
+
+    foreach (wiz_quiz_dedupe_answers($results) as $entry) {
+        if (wiz_quiz_answer_is_marked($entry)) {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 /**

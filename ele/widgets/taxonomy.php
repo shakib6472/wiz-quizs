@@ -77,78 +77,7 @@ class Elementor_wiz_taxonomy extends \Elementor\Widget_Base
                 echo '<h4 class="wel-name">Welcome, ' . esc_html($current_user->user_firstname) . ' ' . esc_html($current_user->user_lastname) . '</h4>';
             
 
-            if (!empty($terms) && !is_wp_error($terms)) {
-                foreach ($terms as $term) {
-                    global $wpdb;
-                    $term_id = $term->term_id;
-                    $max_attempt = get_term_meta($term_id, 'max_attempt', true);
-                    if($max_attempt == '') {
-                        $max_attempt = 1;
-                    }
-                    // get quiz from database for this user & check how many time he/she attempted with this term id (quiz_type_id)
-                    $tempcurrent_user = get_current_user_id();
-                    if ($tempcurrent_user) {
-                        $tempcurrent_use = get_user_by('id', $tempcurrent_user);
-                    } 
-                    $quiz_results_table = $wpdb->prefix . 'wiz_results';
-                    $quiz_wrttings_results_table = $wpdb->prefix . 'wiz_writting_results';
-                    $device_id = sanitize_text_field($_SERVER['REMOTE_ADDR']); // sanitize IP address
-                    $result_query = $wpdb->prepare(
-                        "SELECT * FROM $quiz_results_table WHERE user_id = %d AND quiz_type_id = %d ORDER BY id DESC",
-                        $tempcurrent_user,
-                        $term_id
-                    );
-                    $writting_result_query = $wpdb->prepare(
-                        "SELECT * FROM $quiz_wrttings_results_table WHERE user_id = %d AND quiz_type_id = %d ORDER BY id DESC",
-                        $tempcurrent_user,
-                        $term_id
-                    );
-
-                    $quiz_results = $wpdb->get_results($result_query);
-                    $writting_result = $wpdb->get_results($writting_result_query);
-                    $quiz_results = array_filter($quiz_results, function ($result) {
-                        return $result->result !== '';
-                    });
-                    $writting_result = array_filter($writting_result, function ($result) {
-                        return $result->result !== '';
-                    });
-                    // merger the two arrays
-                    $all_results = array_merge($quiz_results, $writting_result);
-                    $total_attempt = count($all_results);
-                    $remaining_attempt = $max_attempt - $total_attempt;
-                    if ($remaining_attempt == 0) {
-                        $remaining_class = 'no-retry';
-                    }else {
-                        $remaining_class = 'retry';
-                    }
-                    // Log the term details and the term URL 
-                    $publisha_time = get_term_meta($term_id, 'publish_time', true);
-                    $publish_time = strtotime($publisha_time);
-                    $now = time();
-                    if ($now < $publish_time) {
-                        $available = 'Available Soon';
-                        $available_class= 'available-soon';
-                    } else {
-                        $available = 'Available Now';
-                        $available_class= 'available-now';
-                    }
-                   $random = rand(1000, 9999);
-                    $random2 = rand(1000, 9999);
-                    $time = time();
-                    $param =   $tempcurrent_user . $random . $random2;
-?>
-                    <div class="wiz-btn">
-                        <a href="<?php echo esc_url(get_term_link($term) . '?quizid=' .$param); ?>">
-                            <?php echo esc_html($term->name); ?>
-                        </a>
-                        <div class="available <?php echo $available_class; ?>"><?php echo $available; ?></div>
-                        <div class="reamining <?php echo $remaining_class; ?>"><?php echo $remaining_attempt; ?> Retry</div>
-                    </div>
-            <?php
-                }
-            } else {
-                echo '<p>' . esc_html__('No terms found.', 'wiz-quiz') . '</p>';
-            }
+            $this->render_grouped_terms($terms);
         } else {
 
             ?>
@@ -162,85 +91,98 @@ class Elementor_wiz_taxonomy extends \Elementor\Widget_Base
 
             </div>
             <div class="wiz-tax-hidden">
-                <?php
-
-                if (!empty($terms) && !is_wp_error($terms)) {
-                    foreach ($terms as $term) {
-                        global $wpdb;
-                        $term_id = $term->term_id;
-                        $max_attempt = get_term_meta($term_id, 'max_attempt', true);
-                        if($max_attempt == '') {
-                            $max_attempt = 1;
-                        }
-                        // get quiz from database for this user & check how many time he/she attempted with this term id (quiz_type_id)
-                        $tempcurrent_user = get_current_user_id();
-                        if ($tempcurrent_user) {
-                            $tempcurrent_use = get_user_by('id', $tempcurrent_user);
-                        } elseif (isset($_COOKIE['user_name'])) {
-                            $tempuser_name = $_COOKIE['user_name'];
-                        }
-                        $quiz_results_table = $wpdb->prefix . 'wiz_results';
-                        $quiz_wrttings_results_table = $wpdb->prefix . 'wiz_writting_results';
-                        $device_id = sanitize_text_field($_SERVER['REMOTE_ADDR']); // sanitize IP address
-                        $result_query = $wpdb->prepare(
-                            "SELECT * FROM $quiz_results_table WHERE user_id = %d AND quiz_type_id = %d ORDER BY id DESC",
-                            $tempcurrent_user,
-                            $term_id
-                        );
-                        $writting_result_query = $wpdb->prepare(
-                            "SELECT * FROM $quiz_wrttings_results_table WHERE user_id = %d AND quiz_type_id = %d ORDER BY id DESC",
-                            $tempcurrent_user,
-                            $term_id
-                        );
-
-                        $quiz_results = $wpdb->get_results($result_query);
-                        $writting_result = $wpdb->get_results($writting_result_query);
-                        $quiz_results = array_filter($quiz_results, function ($result) {
-                            return $result->result !== '';
-                        });
-                        $writting_result = array_filter($writting_result, function ($result) {
-                            return $result->result !== '';
-                        });
-                        // merger the two arrays
-                        $all_results = array_merge($quiz_results, $writting_result);
-                        $total_attempt = count($all_results);
-                        $remaining_attempt = $max_attempt - $total_attempt;
-                        if ($remaining_attempt == 0) {
-                            $remaining_class = 'no-retry';
-                        }else {
-                            $remaining_class = 'retry';
-                        }
-                        // Log the term details and the term URL 
-                        $publisha_time = get_term_meta($term_id, 'publish_time', true);
-                        $publish_time = strtotime($publisha_time);
-                        $now = time();
-                        if ($now < $publish_time) {
-                            $available = 'Available Soon';
-                            $available_class= 'available-soon';
-                        } else {
-                            $available = 'Available Now';
-                            $available_class= 'available-now';
-                        }
-                     $random = rand(1000, 9999);
-                    $random2 = rand(1000, 9999);
-                    $time = time();
-                    $param =   $tempcurrent_user . $random . $random2;
-    ?>
-                        <div class="wiz-btn">
-                            <a href="<?php echo esc_url(get_term_link($term) . '?quizid=' . $param); ?>">
-                                <?php echo esc_html($term->name); ?>
-                            </a>
-                            <div class="available <?php echo $available_class; ?>"><?php echo $available; ?></div>
-                            <div class="reamining <?php echo $remaining_class; ?>"><?php echo $remaining_attempt; ?> Retry</div>
-                        </div>
-                <?php
-                    }
-                } else {
-                    echo '<p>' . esc_html__('No terms found.', 'wiz-quiz') . '</p>';
-                }
-            }
-            ?>
+                <?php $this->render_grouped_terms($terms); ?>
             </div>
-    <?php
+            <?php
+        }
     }
+
+    /**
+     * Print the tests, split under their group headings.
+     *
+     * The two branches of render() - signed in and signed out - used to carry
+     * byte-identical copies of this loop, so a change had to be made twice or the
+     * two would drift apart.
+     */
+    protected function render_grouped_terms($terms)
+    {
+        if (empty($terms) || is_wp_error($terms)) {
+            echo '<p>' . esc_html__('No terms found.', 'wiz-quiz') . '</p>';
+            return;
+        }
+
+        $groups = function_exists('wiz_quiz_group_terms')
+            ? wiz_quiz_group_terms($terms)
+            : array(array('id' => 'tests', 'name' => '', 'terms' => $terms));
+
+        foreach ($groups as $group) {
+            if ($group['name'] !== '') {
+                echo '<h3 class="wiz-tax-group">' . esc_html($group['name']) . '</h3>';
+            }
+
+            echo '<div class="wiz-tax-group-items">';
+            foreach ($group['terms'] as $term) {
+                $this->render_term_card($term);
+            }
+            echo '</div>';
+        }
+    }
+
+    /** One test button, with its availability and remaining attempts. */
+    protected function render_term_card($term)
+    {
+        global $wpdb;
+
+        $term_id = $term->term_id;
+
+        $max_attempt = get_term_meta($term_id, 'max_attempt', true);
+        if ($max_attempt === '') {
+            $max_attempt = 1;
+        }
+
+        $user_id = get_current_user_id();
+
+        $results = $wpdb->get_results($wpdb->prepare(
+            "SELECT result FROM {$wpdb->prefix}wiz_results WHERE user_id = %d AND quiz_type_id = %d",
+            $user_id,
+            $term_id
+        ));
+        $writings = $wpdb->get_results($wpdb->prepare(
+            "SELECT result FROM {$wpdb->prefix}wiz_writting_results WHERE user_id = %d AND quiz_type_id = %d",
+            $user_id,
+            $term_id
+        ));
+
+        $taken = 0;
+        foreach (array_merge($results, $writings) as $row) {
+            if ($row->result !== '') {
+                $taken++;
+            }
+        }
+
+        $remaining_attempt = $max_attempt - $taken;
+        $remaining_class   = ($remaining_attempt == 0) ? 'no-retry' : 'retry';
+
+        $publish_time = strtotime((string) get_term_meta($term_id, 'publish_time', true));
+
+        if (time() < $publish_time) {
+            $available       = 'Available Soon';
+            $available_class = 'available-soon';
+        } else {
+            $available       = 'Available Now';
+            $available_class = 'available-now';
+        }
+
+        $param = $user_id . rand(1000, 9999) . rand(1000, 9999);
+        ?>
+        <div class="wiz-btn">
+            <a href="<?php echo esc_url(get_term_link($term) . '?quizid=' . $param); ?>">
+                <?php echo esc_html($term->name); ?>
+            </a>
+            <div class="available <?php echo esc_attr($available_class); ?>"><?php echo esc_html($available); ?></div>
+            <div class="reamining <?php echo esc_attr($remaining_class); ?>"><?php echo esc_html($remaining_attempt); ?> Retry</div>
+        </div>
+        <?php
+    }
+
 }

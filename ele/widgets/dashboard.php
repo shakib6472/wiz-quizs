@@ -71,10 +71,15 @@ usort($all_results, function ($a, $b) {
     return strtotime($a->date) - strtotime($b->date);
 });
 
-/* Group the attempts by subject. Which subject a row belongs to comes from its own
-   term's taxonomy rather than from a fixed list in this template, so nothing here
-   has to change if the site gains another subject later. */
+/* Sort the attempts into sections.
+   Tests in the default group are split by subject, exactly as before. A test put
+   into any other group - Homework, say - comes out of the subject tables and sits
+   in a section of its own, which is what was asked for. Both the subject and the
+   group come from the test's own settings, so nothing here needs editing when a
+   subject or a group is added. */
 $attempts_by_subject = array();
+$section_labels      = array();
+$wiz_default_group   = function_exists('wiz_quiz_default_group_id') ? wiz_quiz_default_group_id() : '';
 
 foreach ($all_results as $result) {
     $term = get_term((int) $result->quiz_type_id);
@@ -83,7 +88,8 @@ foreach ($all_results as $result) {
         continue;
     }
 
-    $score = wiz_quiz_score_attempt($result->result, $term);
+    $score   = wiz_quiz_score_attempt($result->result, $term);
+    $pending = wiz_quiz_attempt_awaits_marking($result->result, $term);
 
     $total_time = (int) $result->total_time;
     $hours      = floor($total_time / 3600);
@@ -100,7 +106,19 @@ foreach ($all_results as $result) {
 
     $date_obj = date_create($result->date);
 
-    $attempts_by_subject[$term->taxonomy][] = array(
+    $group_id = function_exists('wiz_quiz_term_group_id')
+        ? wiz_quiz_term_group_id($term->term_id)
+        : $wiz_default_group;
+
+    if ($group_id !== $wiz_default_group) {
+        $section_key = 'group:' . $group_id;
+        $section_labels[$section_key] = wiz_quiz_group_name($group_id);
+    } else {
+        $section_key = 'subject:' . $term->taxonomy;
+        $section_labels[$section_key] = wiz_quiz_subject_label($term->taxonomy);
+    }
+
+    $attempts_by_subject[$section_key][] = array(
         'quiz_id'  => $result->quiz_id,
         'date'     => $date_obj ? $date_obj->format('D, d M Y \@ g:ia') : $result->date,
         'duration' => $formatted_time,
@@ -109,6 +127,7 @@ foreach ($all_results as $result) {
         'percent'  => $score['percent'],
         'gain'     => $score['gain'],
         'total'    => $score['total'],
+        'pending'  => $pending,
         'link'     => add_query_arg(
             array('quiz_id' => rawurlencode($result->quiz_id), 'term' => (int) $term->term_id),
             home_url('/results/')
@@ -116,12 +135,25 @@ foreach ($all_results as $result) {
     );
 }
 
-/* Show the subjects in a fixed reading order, then anything unrecognised after. */
-$subject_order = array_keys(wiz_quiz_subjects());
+/* Subjects first, in reading order, then the other groups in the order the site
+   owner arranged them, then anything unrecognised. */
+$subject_order = array();
 
-foreach (array_keys($attempts_by_subject) as $taxonomy) {
-    if (!in_array($taxonomy, $subject_order, true)) {
-        $subject_order[] = $taxonomy;
+foreach (array_keys(wiz_quiz_subjects()) as $taxonomy) {
+    $subject_order[] = 'subject:' . $taxonomy;
+}
+
+if (function_exists('wiz_quiz_get_groups')) {
+    foreach (wiz_quiz_get_groups() as $group) {
+        if ($group['id'] !== $wiz_default_group) {
+            $subject_order[] = 'group:' . $group['id'];
+        }
+    }
+}
+
+foreach (array_keys($attempts_by_subject) as $section_key) {
+    if (!in_array($section_key, $subject_order, true)) {
+        $subject_order[] = $section_key;
     }
 }
 
@@ -159,21 +191,32 @@ foreach (array_keys($attempts_by_subject) as $taxonomy) {
         $attempts = $attempts_by_subject[$taxonomy];
         $count    = count($attempts);
 
+        /* Averaged over marked attempts only - counting an unmarked writing task as
+           zero would understate the student's real average. */
         $average = 0;
+        $marked_count = 0;
         foreach ($attempts as $attempt) {
+            if ($attempt['pending']) {
+                continue;
+            }
             $average += $attempt['percent'];
+            $marked_count++;
         }
-        $average = $count > 0 ? $average / $count : 0;
+        $average = $marked_count > 0 ? $average / $marked_count : 0;
         ?>
 
         <section class="wiz-dash__subject">
 
             <div class="wiz-dash__subject-head">
-                <h2 class="wiz-dash__subject-name"><?php echo esc_html(wiz_quiz_subject_label($taxonomy)); ?></h2>
+                <h2 class="wiz-dash__subject-name"><?php
+                    echo esc_html(isset($section_labels[$taxonomy]) ? $section_labels[$taxonomy] : $taxonomy);
+                ?></h2>
                 <p class="wiz-dash__subject-meta">
                     <?php echo (int) $count; ?> <?php echo $count === 1 ? 'attempt' : 'attempts'; ?>
-                    <span class="wiz-dash__dot" aria-hidden="true">&middot;</span>
-                    Average <strong><?php echo number_format($average, 0); ?>%</strong>
+                    <?php if ($marked_count > 0) { ?>
+                        <span class="wiz-dash__dot" aria-hidden="true">&middot;</span>
+                        Average <strong><?php echo number_format($average, 0); ?>%</strong>
+                    <?php } ?>
                 </p>
             </div>
 
@@ -199,13 +242,17 @@ foreach (array_keys($attempts_by_subject) as $taxonomy) {
                                 <td data-label="Quiz Type"><span class="wiz-dash__type"><?php echo esc_html($attempt['type']); ?></span></td>
                                 <td data-label="Practice Name" class="wiz-dash__practice"><?php echo esc_html($attempt['practice']); ?></td>
                                 <td data-label="Score">
-                                    <span class="wiz-dash__score wiz-dash__score--<?php echo esc_attr(wiz_quiz_score_band($attempt['percent'])); ?>">
-                                        <?php echo number_format($attempt['percent'], 0); ?><span class="wiz-dash__pc">%</span>
-                                    </span>
-                                    <span class="wiz-dash__bar" role="img"
-                                        aria-label="<?php echo esc_attr($attempt['gain'] . ' out of ' . $attempt['total'] . ' marks'); ?>">
-                                        <span class="wiz-dash__bar-fill" style="width: <?php echo esc_attr(min(100, max(0, round($attempt['percent'])))); ?>%"></span>
-                                    </span>
+                                    <?php if ($attempt['pending']) { ?>
+                                        <span class="wiz-dash__pending">Awaiting marking</span>
+                                    <?php } else { ?>
+                                        <span class="wiz-dash__score wiz-dash__score--<?php echo esc_attr(wiz_quiz_score_band($attempt['percent'])); ?>">
+                                            <?php echo number_format($attempt['percent'], 0); ?><span class="wiz-dash__pc">%</span>
+                                        </span>
+                                        <span class="wiz-dash__bar" role="img"
+                                            aria-label="<?php echo esc_attr($attempt['gain'] . ' out of ' . $attempt['total'] . ' marks'); ?>">
+                                            <span class="wiz-dash__bar-fill" style="width: <?php echo esc_attr(min(100, max(0, round($attempt['percent'])))); ?>%"></span>
+                                        </span>
+                                    <?php } ?>
                                 </td>
                                 <td data-label="Results">
                                     <a class="wiz-dash__btn" href="<?php echo esc_url($attempt['link']); ?>">

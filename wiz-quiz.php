@@ -29,6 +29,7 @@ require_once WIZ_QUIZ_PLUGIN_DIR . 'scoring.php';
 require_once WIZ_QUIZ_PLUGIN_DIR . 'ajax.php';
 require_once WIZ_QUIZ_PLUGIN_DIR . 'admin.php';
 require_once WIZ_QUIZ_PLUGIN_DIR . 'admin/term-columns.php';
+require_once WIZ_QUIZ_PLUGIN_DIR . 'admin/term-groups.php';
 require_once WIZ_QUIZ_PLUGIN_DIR . 'gap.php';
 
 /* Enqueue Assets */

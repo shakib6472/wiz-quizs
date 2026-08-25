@@ -28,6 +28,8 @@ subpackage: admin/settings
         <div id="fontSelector"></div>
         <button id="saveFontsButton" class="save-button">Save Fonts</button>
     </div>
+
+    <?php wiz_quiz_render_group_settings(); ?>
 </div>
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>

@@ -199,6 +199,15 @@ if ($slide) {
                 <div class="times" id="warning_timer"><?php echo $remaining_time_formatted; ?> </div> Minutes
             </div>
         </div>
+
+        <?php /* The overlay tells the student to submit, so it has to give them a way
+                 to do it. Without this the only route was a sliver of the footer left
+                 uncovered below the overlay, which is what students were hunting for. */ ?>
+        <div class="buttons">
+            <div class="wiz-btn finish-now">
+                <a href="<?php echo esc_url(wiz_quiz_finish_url($quiz_id, $term_id)); ?>">Submit my test now</a>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -206,19 +215,36 @@ if ($slide) {
 if (!$slide) {
     ?>
     <script>
+        const wizFinishUrl = '<?php echo esc_url_raw(wiz_quiz_finish_url($quiz_id, $term_id)); ?>';
+
+        /* When the clock runs out the answer on screen has to be saved before we
+           leave, otherwise it is lost. That matters most on writing tasks: every
+           writing test is a single question, so nothing at all is stored until
+           this runs. wizQuizFinishNow lives in scripts.js, which owns the save
+           routines; if it has not loaded we still leave rather than trap them. */
+        function wizFinish() {
+            if (typeof window.wizQuizFinishNow === 'function') {
+                window.wizQuizFinishNow(wizFinishUrl);
+            } else {
+                window.location.href = wizFinishUrl;
+            }
+        }
+
+        document.addEventListener('click', function (e) {
+            var link = e.target.closest ? e.target.closest('.finish-now a') : null;
+            if (!link) { return; }
+            e.preventDefault();
+            wizFinish();
+        });
+
         const newtimerElement = document.getElementById('warning_timer');
         let warningtime = <?php echo $remaining_time; ?>;
         const timerIntervals = setInterval(function updateTimers() {
             console.log(warningtime);
             if (warningtime <= 0) {
                 clearInterval(timerIntervals);
-                var url = '<?php echo esc_url_raw(wiz_quiz_finish_url($quiz_id, $term_id)); ?>';
-                window.location.href = url;
-            } else if (warningtime <= 50) {
-                // Trigger the submit button click
-                document.querySelector('.sub-quiz').click();
+                wizFinish();
             } else if (warningtime <= 60) {
-                //    Show the modal
                 document.querySelector('.wiz_submission_warning').style.display = 'flex';
             }
             const minutes = Math.floor(warningtime / 60);

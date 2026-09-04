@@ -149,11 +149,16 @@ if (! $action) {
             if(!$max_point) {
                 $max_point = 50;
             }
-            $answer_given = $answer['answer_given'];
+            /* Unslashed here too, and not only so the marker reads clean text: when
+               the answer has not been marked yet the editor on the right is seeded
+               with it, and whatever sits in that editor is what gets saved back as
+               updated_answer. Leaving the slashes in would bake them permanently
+               into the marked copy the student is shown. */
+            $answer_given = stripslashes($answer['answer_given']);
             if (isset($answer['updated_answer']) && $answer['updated_answer']) {
-              $updated_answer = $answer['updated_answer'];
+              $updated_answer = stripslashes($answer['updated_answer']);
             } else {
-              $updated_answer = $answer['answer_given'];
+              $updated_answer = $answer_given;
             }
 
           ?>

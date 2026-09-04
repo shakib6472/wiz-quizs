@@ -27,7 +27,12 @@ if (!$slide) {
        render rather than throw undefined index warnings across the page. */
     $answer = isset($results[0]) ? $results[0] : array();
 
-    $given_answer    = isset($answer['answer_given']) ? $answer['answer_given'] : '';
+    /* Unslashed on the way out for the same reason as the two fields below: every
+       answer saved before wp_unslash was added to the save side is stored with
+       WordPress's POST slashes still in it, so a student who typed "newspaper"
+       reads back \"newspaper\". Without this the panels disagree - the teacher's
+       version rendered clean while the student's own words did not. */
+    $given_answer    = isset($answer['answer_given']) ? stripslashes($answer['answer_given']) : '';
     $updated_answer  = isset($answer['updated_answer']) ? stripslashes($answer['updated_answer']) : '';
     /* The comment is plain text the teacher typed, so its line breaks have to be
        turned into markup or the whole thing collapses into one paragraph. It is

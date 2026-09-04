@@ -23,7 +23,12 @@ function wiz_update_result_database_mcq()
     $quiz_id = $_POST['wizQuizData']['quiz_id'];
     $user_name = $_POST['wizQuizData']['user_name'];
     $current_time = time();
-    $given_answer = $_POST['answer'];
+    /* Unslashed before it is compared: the correct option comes from post meta,
+       which WordPress stores unslashed, so a slashed \'It\'s here\' could never
+       match a clean "It's here" and the student would be marked wrong for the
+       right answer. No correct option currently contains a quote, so nothing has
+       been mis-marked yet - this stops it the day one is written. */
+    $given_answer = wp_unslash($_POST['answer']);
     $question_id = $_POST['question_id'];
     $total_option = get_post_meta($question_id, 'mcq_options_', true);
 
@@ -44,7 +49,7 @@ function wiz_update_result_database_mcq()
 
     $new_result = array(
         'question_id' => $_POST['question_id'],
-        'answer_given' => $_POST['answer'],
+        'answer_given' => $given_answer,
         'correct' => $correct,
         'total_point' => 1,
         'gain_point' => $gain_point,
@@ -205,10 +210,14 @@ function wiz_update_result_database_writting()
         $max_point = 50;
     }
 
+    /* WordPress slashes everything in $_POST, so without this a student writing
+       "newspaper" is stored as \"newspaper\" and reads back that way forever. */
+    $given_answer = wp_unslash($_POST['answer']);
+
     // Prepare SQL query to get the row from the database
     $new_result = array(
         'question_id' => $_POST['question_id'],
-        'answer_given' => $_POST['answer'],
+        'answer_given' => $given_answer,
         'correct' => 'incorrect',
         'total_point' => $max_point,
         'gain_point' => 0,

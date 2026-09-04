@@ -29,7 +29,13 @@ if (!$slide) {
 
     $given_answer    = isset($answer['answer_given']) ? $answer['answer_given'] : '';
     $updated_answer  = isset($answer['updated_answer']) ? stripslashes($answer['updated_answer']) : '';
-    $answer_comment  = isset($answer['comment']) ? $answer['comment'] : '';
+    /* The comment is plain text the teacher typed, so its line breaks have to be
+       turned into markup or the whole thing collapses into one paragraph. It is
+       also unslashed on the way out, so comments saved before wp_unslash was added
+       to the save side stop showing their backslashes. */
+    $answer_comment  = isset($answer['comment'])
+        ? nl2br(esc_html(stripslashes($answer['comment'])))
+        : '';
     $answer_gain     = isset($answer['gain_point']) ? $answer['gain_point'] : 0;
     $answer_total    = isset($answer['total_point']) ? $answer['total_point'] : 0;
 ?>

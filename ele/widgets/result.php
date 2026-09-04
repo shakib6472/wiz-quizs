@@ -59,13 +59,13 @@ if ($quiz_id != 0) {
     $user_id = is_user_logged_in() ? get_current_user_id() : 0;
     if ($tax != 'writtings-practice') {
         $existing_result = $wpdb->get_row($wpdb->prepare(
-            "SELECT * FROM {$wpdb->prefix}wiz_results WHERE quiz_id = %d AND user_id = %d",
+            "SELECT * FROM {$wpdb->prefix}wiz_results WHERE quiz_id = %s AND user_id = %d",
             $quiz_id,
             $user_id
         ));
     } else {
         $existing_result = $wpdb->get_row($wpdb->prepare(
-            "SELECT * FROM {$wpdb->prefix}wiz_writting_results WHERE quiz_id = %d AND user_id = %d",
+            "SELECT * FROM {$wpdb->prefix}wiz_writting_results WHERE quiz_id = %s AND user_id = %d",
             $quiz_id,
             $user_id
         ));

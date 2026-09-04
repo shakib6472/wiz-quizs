@@ -163,7 +163,7 @@ function wiz_quiz_get_own_attempt_results($quiz_id, $taxonomy = '')
         : $wpdb->prefix . 'wiz_results';
 
     $row = $wpdb->get_row($wpdb->prepare(
-        "SELECT * FROM {$table} WHERE quiz_id = %d AND user_id = %d",
+        "SELECT * FROM {$table} WHERE quiz_id = %s AND user_id = %d",
         $quiz_id,
         get_current_user_id()
     ));

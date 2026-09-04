@@ -181,7 +181,14 @@ if (! $action) {
               <th>Give Score</th>
             </tr>
             <tr>
-              <td> <textarea name="comment" id="comment" style="width: 100%;" rows="10"> <?php echo isset($answer['comment']) ? $answer['comment'] : ''; ?></textarea>
+              <td> <textarea name="comment" id="comment" style="width: 100%;" rows="10"><?php
+                /* Unslashed so the teacher does not see, and re-save, the backslashes
+                   that older comments were stored with. No space before the opening
+                   PHP tag either - a textarea keeps every character inside it, so the
+                   old markup pushed a space onto the front of the comment each time
+                   it was edited. */
+                echo isset($answer['comment']) ? esc_textarea(stripslashes($answer['comment'])) : '';
+              ?></textarea>
               </td>
               <td>
                 <div class="score">

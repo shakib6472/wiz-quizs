@@ -54,7 +54,7 @@ function wiz_update_result_database_mcq()
     $query = "
         SELECT * 
         FROM $table_name 
-        WHERE quiz_id = %d 
+        WHERE quiz_id = %s 
         AND user_name = %s
     ";
     $row = $wpdb->get_row($wpdb->prepare($query, $quiz_id, $user_name));
@@ -143,7 +143,7 @@ function wiz_update_result_database_drag()
 
 
     $table_name = $wpdb->prefix . "wiz_results";
-    $query = " SELECT *  FROM $table_name  WHERE quiz_id = %d  AND user_name = %s";
+    $query = " SELECT *  FROM $table_name  WHERE quiz_id = %s  AND user_name = %s";
 
     $row = $wpdb->get_row($wpdb->prepare($query, $quiz_id, $user_name));
 
@@ -327,7 +327,7 @@ function wiz_update_result_database_cloze()
     $query = " 
     SELECT *  
     FROM $table_name  
-    WHERE quiz_id = %d  AND user_name = %s";
+    WHERE quiz_id = %s  AND user_name = %s";
 
     $row = $wpdb->get_row($wpdb->prepare($query, $quiz_id, $user_name));
 
@@ -428,7 +428,7 @@ function wiz_update_result_database_multiple()
     $query = "
         SELECT * 
         FROM $table_name 
-        WHERE quiz_id = %d 
+        WHERE quiz_id = %s 
         AND user_name = %s
     ";
 
@@ -488,14 +488,17 @@ function update_wittings_result()
     $quiz_id = $_POST['quiz_id'];
     $question_id = $_POST['question_id'];
     $score = $_POST['score'];
-    $updated_answer = $_POST['updated_answer'];
-    $comment = $_POST['comment'];
+    /* WordPress adds slashes to everything in $_POST, so without wp_unslash a
+       quote the teacher typed is stored as \" and the student is shown the
+       backslash. */
+    $updated_answer = wp_unslash($_POST['updated_answer']);
+    $comment = wp_unslash($_POST['comment']);
 
     $table_name = $wpdb->prefix . "wiz_writting_results";
     $query = "
     SELECT * 
     FROM $table_name 
-    WHERE quiz_id = %d 
+    WHERE quiz_id = %s 
     ";
     $row = $wpdb->get_row($wpdb->prepare($query, $quiz_id));
 
@@ -591,7 +594,7 @@ function update_mcq_result()
     $query = "
         SELECT * 
         FROM $table_name 
-        WHERE quiz_id = %d  
+        WHERE quiz_id = %s  
     ";
     $row = $wpdb->get_row($wpdb->prepare($query, $quiz_id));
     if ($row) {
@@ -678,7 +681,7 @@ function update_multiple_result()
     $query = "
         SELECT * 
         FROM $table_name 
-        WHERE quiz_id = %d  
+        WHERE quiz_id = %s  
     ";
     $row = $wpdb->get_row($wpdb->prepare($query, $quiz_id));
     if ($row) {
@@ -768,7 +771,7 @@ function update_drag_result()
     $query = "
         SELECT * 
         FROM $table_name 
-        WHERE quiz_id = %d  
+        WHERE quiz_id = %s  
     ";
     $row = $wpdb->get_row($wpdb->prepare($query, $quiz_id));
     if ($row) {
@@ -878,7 +881,7 @@ function update_cloze_result()
     $query = "
         SELECT * 
         FROM $table_name 
-        WHERE quiz_id = %d  
+        WHERE quiz_id = %s  
     ";
     $row = $wpdb->get_row($wpdb->prepare($query, $quiz_id));
     if ($row) {

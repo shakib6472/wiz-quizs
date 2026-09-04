@@ -228,7 +228,7 @@ foreach (array_keys($attempts_by_subject) as $section_key) {
                             <th scope="col">Date</th>
                             <th scope="col">Total Time</th>
                             <th scope="col">Quiz Type</th>
-                            <th scope="col">Practice Name</th>
+                            <th scope="col">Test Name</th>
                             <th scope="col">Score</th>
                             <th scope="col"><span class="wiz-dash__sr">Results</span></th>
                         </tr>
@@ -240,7 +240,7 @@ foreach (array_keys($attempts_by_subject) as $section_key) {
                                 <td data-label="Date" class="wiz-dash__date"><?php echo esc_html($attempt['date']); ?></td>
                                 <td data-label="Total Time"><?php echo esc_html($attempt['duration']); ?></td>
                                 <td data-label="Quiz Type"><span class="wiz-dash__type"><?php echo esc_html($attempt['type']); ?></span></td>
-                                <td data-label="Practice Name" class="wiz-dash__practice"><?php echo esc_html($attempt['practice']); ?></td>
+                                <td data-label="Test Name" class="wiz-dash__practice"><?php echo esc_html($attempt['practice']); ?></td>
                                 <td data-label="Score">
                                     <?php if ($attempt['pending']) { ?>
                                         <span class="wiz-dash__pending">Awaiting marking</span>

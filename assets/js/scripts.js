@@ -137,6 +137,49 @@ jQuery(document).ready(function ($) {
         }
     };
 
+
+    /* Saving an answer must never cost a student their test.
+       Each handler used to answer a failed save with
+           confirm('Something went wrong. Would you like to start again?')
+       and, on OK, send them to the home page - so one dropped request in a forty
+       question test ended the whole attempt. That is what students were reporting
+       as "the test exits by itself".
+       Retry quietly a couple of times first; only if it still will not go through,
+       say so plainly and let them carry on with the test. */
+    function wizAnswerSaveFailed(nextSlide, maxSlide, isLast) {
+        return function () {
+            var settings = this;
+            var attempt = (settings.wizRetry || 0) + 1;
+
+            if (attempt <= 2) {
+                settings.wizRetry = attempt;
+                setTimeout(function () { $.ajax(settings); }, attempt * 1200);
+                return;
+            }
+
+            showToastPlugin('Not saved', 'That answer did not save. Check your connection, then use Prev to go back and answer it again.');
+            hideLoader();
+
+            if (isLast) {
+                wiz_moving_sliders(nextSlide, maxSlide);
+            }
+        };
+    }
+
+    /* Show the next question straight away instead of after the round trip - that
+       wait is what felt like several seconds per question. The last question is the
+       exception: the "are you sure you want to finish" modal must not appear until
+       the final answer is actually stored. */
+    function wizAdvanceEarly(nextSlide, maxSlide) {
+        var isLast = nextSlide > maxSlide;
+
+        if (!isLast) {
+            wiz_moving_sliders(nextSlide, maxSlide);
+        }
+
+        return isLast;
+    }
+
     function wiz_moving_sliders(nextSlide, maxSlide) {
         if (wizAutoFinishing) {
             hideLoader();
@@ -171,6 +214,7 @@ jQuery(document).ready(function ($) {
         if (checkedRadio.length > 0) {
             wiz_pagination_update(currentSlide);
             wiz_pagination_update_not_answred(nextSlide);
+            var wizIsLast = wizAdvanceEarly(nextSlide, maxSlide);
             $.ajax({
                 type: 'POST',
                 url: ajax_object.ajax_url, // WordPress AJAX URL provided via wp_localize_script
@@ -182,16 +226,12 @@ jQuery(document).ready(function ($) {
                     wizQuizData: wizQuizData
                 },
                 dataType: 'json',
-                success: function (response) {
-                    wiz_moving_sliders(nextSlide, maxSlide);
-
-                },
-                error: function (xhr, textStatus, errorThrown) {
-                    // Handle error 
-                    if (confirm('Something went wrong. Would you like to start again?')) {
-                        window.location.href = ajax_object.home_url;
+                success: function () {
+                    if (wizIsLast) {
+                        wiz_moving_sliders(nextSlide, maxSlide);
                     }
-                }
+                },
+                error: wizAnswerSaveFailed(nextSlide, maxSlide, wizIsLast)
             });
         } else {
             // wiz_pagination_update_not_answred(currentSlide);
@@ -217,6 +257,7 @@ jQuery(document).ready(function ($) {
         } else {
             wiz_pagination_update(currentSlide);
             wiz_pagination_update_not_answred(nextSlide)
+            var wizIsLast = wizAdvanceEarly(nextSlide, maxSlide);
             $.ajax({
                 type: 'POST',
                 url: ajax_object.ajax_url, // WordPress AJAX URL provided via wp_localize_script
@@ -228,19 +269,12 @@ jQuery(document).ready(function ($) {
                     wizQuizData: wizQuizData
                 },
                 dataType: 'json',
-                success: function (response) {
-                    wiz_moving_sliders(nextSlide, maxSlide);
-
+                success: function () {
+                    if (wizIsLast) {
+                        wiz_moving_sliders(nextSlide, maxSlide);
+                    }
                 },
-                error: function (xhr, textStatus, errorThrown) {
-                    // Handle error 
-                    console.log('Error:', errorThrown);
-                    console.log('Status:', textStatus);
-                    console.log('Response:', xhr.responseText);
-                    // if (confirm('Something went wrong. Would you like to start again?')) {
-                    //     window.location.href = ajax_object.home_url;
-                    // }
-                }
+                error: wizAnswerSaveFailed(nextSlide, maxSlide, wizIsLast)
             });
 
             hideLoader();
@@ -264,6 +298,7 @@ jQuery(document).ready(function ($) {
         if (!results.some(result => result.option === "Empty")) {
             wiz_pagination_update(currentSlide);
             wiz_pagination_update_not_answred(nextSlide)
+            var wizIsLast = wizAdvanceEarly(nextSlide, maxSlide);
             $.ajax({
                 type: 'POST',
                 url: ajax_object.ajax_url, // WordPress AJAX URL provided via wp_localize_script
@@ -275,16 +310,12 @@ jQuery(document).ready(function ($) {
                     wizQuizData: wizQuizData
                 },
                 dataType: 'json',
-                success: function (response) {
-                    wiz_moving_sliders(nextSlide, maxSlide);
-                },
-                error: function (xhr, textStatus, errorThrown) {
-                    // Handle error
-                    // alert('Something Went wrong, Please start again');
-                    if (confirm('Something went wrong. Would you like to start again?')) {
-                        window.location.href = ajax_object.home_url;
+                success: function () {
+                    if (wizIsLast) {
+                        wiz_moving_sliders(nextSlide, maxSlide);
                     }
-                }
+                },
+                error: wizAnswerSaveFailed(nextSlide, maxSlide, wizIsLast)
             });
         } else {
             //if any option empty, then 
@@ -316,6 +347,7 @@ jQuery(document).ready(function ($) {
         if (!answers.some(answers => answers.answer === null)) {
             wiz_pagination_update(currentSlide);
             wiz_pagination_update_not_answred(nextSlide)
+            var wizIsLast = wizAdvanceEarly(nextSlide, maxSlide);
             $.ajax({
                 type: 'POST',
                 url: ajax_object.ajax_url, // WordPress AJAX URL provided via wp_localize_script
@@ -327,16 +359,12 @@ jQuery(document).ready(function ($) {
                     wizQuizData: wizQuizData
                 },
                 dataType: 'json',
-                success: function (response) {
-                    wiz_moving_sliders(nextSlide, maxSlide);
-
-                },
-                error: function (xhr, textStatus, errorThrown) {
-                    // Handle error 
-                    if (confirm('Something went wrong. Would you like to start again?')) {
-                        window.location.href = ajax_object.home_url;
+                success: function () {
+                    if (wizIsLast) {
+                        wiz_moving_sliders(nextSlide, maxSlide);
                     }
-                }
+                },
+                error: wizAnswerSaveFailed(nextSlide, maxSlide, wizIsLast)
             });
         } else {
             wiz_moving_sliders(nextSlide, maxSlide);
@@ -369,6 +397,7 @@ jQuery(document).ready(function ($) {
         // if (!results.some(result => result.given_ans === "Empty")) {
             wiz_pagination_update(currentSlide);
             wiz_pagination_update_not_answred(nextSlide)
+            var wizIsLast = wizAdvanceEarly(nextSlide, maxSlide);
             $.ajax({
                 type: 'POST',
                 url: ajax_object.ajax_url, // WordPress AJAX URL provided via wp_localize_script
@@ -380,19 +409,12 @@ jQuery(document).ready(function ($) {
                     wizQuizData: wizQuizData
                 },
                 dataType: 'json',
-                success: function (response) {
-                    wiz_moving_sliders(nextSlide, maxSlide);
-                    console.log('Success:', response);
-                },
-                error: function (xhr, textStatus, errorThrown) {
-                    // Handle error
-                    console.log('Error:', textStatus, errorThrown);
-                    console.log('AJAX Error: ' + textStatus + ' - ' + errorThrown);
-                    // alert('Something Went wrong, Please start again');
-                    if (confirm('Something went wrong. Would you like to start again?')) {
-                        window.location.href = ajax_object.home_url;
+                success: function () {
+                    if (wizIsLast) {
+                        wiz_moving_sliders(nextSlide, maxSlide);
                     }
-                }
+                },
+                error: wizAnswerSaveFailed(nextSlide, maxSlide, wizIsLast)
             });
         // } else {
         //     //if any option empty, then 

@@ -23,12 +23,12 @@ if (!$slide) {
     $tax = $term->taxonomy;
     if ($tax != 'writtings-practice') {
         $existing_result = $wpdb->get_row($wpdb->prepare(
-            "SELECT * FROM {$wpdb->prefix}wiz_results WHERE quiz_id = %d",
+            "SELECT * FROM {$wpdb->prefix}wiz_results WHERE quiz_id = %s",
             $quiz_id
         ));
     } else {
         $existing_result = $wpdb->get_row($wpdb->prepare(
-            "SELECT * FROM {$wpdb->prefix}wiz_writting_results WHERE quiz_id = %d",
+            "SELECT * FROM {$wpdb->prefix}wiz_writting_results WHERE quiz_id = %s",
             $quiz_id
         ));
     }

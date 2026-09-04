@@ -268,6 +268,22 @@ subpackage: admin/result-sheet.php
                             echo '</tr>';
                         }
 
+                        /* Each student is a column here, so their attempt date belongs in a
+                           row of its own rather than a column. It sits directly above the
+                           totals, in the same order the student columns were written. */
+                        echo '<tr>';
+                        echo '<td>Date of attempt</td>';
+
+                        foreach ($results as $result) {
+                            $attempt_date = date_create($result->date);
+                            echo '<td>' . esc_html($attempt_date ? $attempt_date->format('d/m/Y') : $result->date) . '</td>';
+                        }
+
+                        echo '<td></td>'; // Category
+                        echo '<td></td>'; // Question Category
+                        echo '<td></td>'; // Total Correct
+                        echo '</tr>';
+
                         // Final total row
                         echo '<tr style="font-weight:bold;">';
                         echo '<td>TOTAL</td>';
@@ -363,6 +379,7 @@ subpackage: admin/result-sheet.php
                             if (!isset($best_rows[$student_name])) {
                                 $best_rows[$student_name] = array(
                                     'student' => $student_name,
+                                    'date' => $result->date,
                                     'mark' => $gain_point,
                                     'percent' => $percentage,
                                     'report_result' => $percentage,
@@ -373,6 +390,7 @@ subpackage: admin/result-sheet.php
                                 if ($percentage > $best_rows[$student_name]['percent']) {
                                     $best_rows[$student_name] = array(
                                         'student' => $student_name,
+                                        'date' => $result->date,
                                         'mark' => $gain_point,
                                         'percent' => $percentage,
                                         'report_result' => $percentage,
@@ -394,6 +412,7 @@ subpackage: admin/result-sheet.php
                                 <thead>
                                     <tr>
                                         <th>Student</th>
+                                        <th>Date of attempt</th>
                                         <th>Mark</th>
                                         <th>Percent</th>
                                         <th>Report result</th>
@@ -403,6 +422,11 @@ subpackage: admin/result-sheet.php
                                     <?php foreach ($best_rows as $row): ?>
                                             <tr>
                                                 <td><?php echo esc_html($row['student']); ?></td>
+
+                                                <td><?php
+                                                    $attempt_date = isset($row['date']) ? date_create($row['date']) : false;
+                                                    echo esc_html($attempt_date ? $attempt_date->format('d/m/Y') : '');
+                                                ?></td>
 
                                                 <td><?php echo esc_html(number_format($row['mark'], 0)); ?></td>
 

@@ -66,7 +66,7 @@ function wiz_quiz_shortcode_gap($atts)
 
         $quiz_id = isset($_GET['quiz_id']) ? $_GET['quiz_id'] : false; 
         $existing_result = $wpdb->get_row($wpdb->prepare(
-            "SELECT * FROM {$wpdb->prefix}wiz_results WHERE quiz_id = %d",
+            "SELECT * FROM {$wpdb->prefix}wiz_results WHERE quiz_id = %s",
             $quiz_id
         ));
         $results = json_decode($existing_result->result, true);

@@ -4,7 +4,7 @@
  * Plugin Name:       Wiz Quiz
  * Plugin URI:        https://github.com/shakib6472/
  * Description:       This plugin is to be used for Quiz Quiz
- * Version:           5.0.0
+ * Version:           6.0.0
  * Requires at least: 5.2
  * Requires PHP:      7.2
  * Author:            Shakib Shown
@@ -26,6 +26,7 @@ require_once WIZ_QUIZ_PLUGIN_DIR . 'ele/elementor-setup.php';
 require_once WIZ_QUIZ_PLUGIN_DIR . 'setups.php';
 require_once WIZ_QUIZ_PLUGIN_DIR . 'exam-lock.php';
 require_once WIZ_QUIZ_PLUGIN_DIR . 'scoring.php';
+require_once WIZ_QUIZ_PLUGIN_DIR . 'upgrade.php';
 require_once WIZ_QUIZ_PLUGIN_DIR . 'ajax.php';
 require_once WIZ_QUIZ_PLUGIN_DIR . 'admin.php';
 require_once WIZ_QUIZ_PLUGIN_DIR . 'admin/term-columns.php';
@@ -138,6 +139,11 @@ function wiz_activate_plugin()
     );";
     require_once(ABSPATH . 'wp-admin/includes/upgrade.php');
     dbDelta($sql);
+
+    /* Indexes the results tables need; see upgrade.php for the measurements. */
+    wiz_quiz_add_result_indexes();
+    update_option(WIZ_QUIZ_DB_VERSION_OPTION, WIZ_QUIZ_DB_VERSION);
+
     //get page by slug
     $page = get_page_by_path('dashboard'); // that's depreciate 
     if (!$page) {
